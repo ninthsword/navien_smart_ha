@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.26.14 — 2026-12-01
+
+- Boiler gas statistics: when a month leaves the two months the server sends day by day, it
+  arrives only as a whole-month total. That total used to be written over the month's stored
+  1st, so the daily view showed the whole month on the 1st and a matching negative usage on
+  the 2nd. A month whose days are already stored now keeps them; monthly totals are unchanged.
+  Days already affected are not repaired by this release.
+
 ## v0.26.13 — 2026-11-26
 
 - Bluetooth mat: the 전원 switch now turns the mat off in every state it reports as not off,
