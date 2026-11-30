@@ -11,6 +11,10 @@ be off for days and still repair itself on the next query, and it follows along 
 corrects a figure after the fact. **What the server says now** is always the truth, not what
 we stored.
 
+The one exception is a month whose days are already stored. Once it leaves the server's
+two-month daily window it arrives only as a whole-month total, and those stored days are kept
+rather than replaced by that total.
+
 These go in as external statistics rather than a `sensor` entity for two reasons. An entity
 cannot take a value at a past timestamp; and state history is purged once `purge_keep_days`
 passes, while statistics are not.
@@ -19,7 +23,7 @@ passes, while statistics are not.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from homeassistant.components.recorder.models import StatisticData, StatisticMetaData
 from homeassistant.components.recorder.models.statistics import StatisticMeanType
@@ -156,6 +160,42 @@ async def _async_last_sum_before(
     return 0.0
 
 
+async def _async_months_with_stored_days(
+    hass: HomeAssistant, stat_id: str, buckets: list[GasUsageBucket]
+) -> set[tuple[int, int]]:
+    """Months among the monthly ``buckets`` for which daily rows are already stored.
+
+    The server sends days only for last month and this month; an older month arrives as one
+    whole-month row at its first day. Writing that row over a month whose days are already
+    stored replaced the 1st with the whole month's usage, and the next stored day's ``sum``
+    then dropped back, drawing the month on the 1st and a matching negative usage on the 2nd.
+    A stored row on any day other than the 1st marks the month as kept by day.
+    """
+    monthly = [bucket for bucket in buckets if bucket.monthly]
+    if not monthly:
+        return set()
+    last = monthly[-1].start
+    end = date(last.year + last.month // 12, last.month % 12 + 1, 1)
+    rows = await get_instance(hass).async_add_executor_job(
+        statistics_during_period,
+        hass,
+        _start(monthly[0]),
+        dt_util.start_of_local_day(end),
+        {stat_id},
+        "hour",
+        None,
+        {"sum"},
+    )
+    months: set[tuple[int, int]] = set()
+    for row in rows.get(stat_id) or ():
+        if (start := row.get("start")) is None:
+            continue
+        day = dt_util.as_local(dt_util.utc_from_timestamp(start)).date()
+        if day.day != 1:
+            months.add((day.year, day.month))
+    return months
+
+
 async def async_import_gas_statistics(
     hass: HomeAssistant, device: BoilerDevice
 ) -> int:
@@ -164,18 +204,25 @@ async def async_import_gas_statistics(
     if not buckets:
         return 0
 
-    first_start = _start(buckets[0])
     for kind in GAS_STATISTIC_KINDS:
         stat_id = statistic_id(device, kind)
-        running = await _async_baseline(hass, stat_id, first_start)
+        kept = await _async_months_with_stored_days(hass, stat_id, buckets)
+        running: float | None = None
         rows: list[StatisticData] = []
         for bucket in buckets:
+            if bucket.monthly and (bucket.start.year, bucket.start.month) in kept:
+                # Its stored days stay; the next written bucket continues from them.
+                running = None
+                continue
+            if running is None:
+                running = await _async_baseline(hass, stat_id, _start(bucket))
             value = _value(bucket, kind)
             running += value
             rows.append(
                 StatisticData(start=_start(bucket), state=value, sum=running)
             )
-        async_add_external_statistics(hass, _metadata(device, kind), rows)
+        if rows:
+            async_add_external_statistics(hass, _metadata(device, kind), rows)
 
     _LOGGER.debug("가스 통계 %d칸을 반영했습니다", len(buckets))
     return len(buckets)
