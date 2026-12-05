@@ -591,3 +591,28 @@ async def test_undeclared_readings_appear_only_when_declared(
     deliver(coordinator, {"macAddress": PHYSICAL_ID, "feature": both})
     await hass.async_block_till_done()
     assert present() == [True, True]
+
+
+async def test_error_code_sensor_is_enabled_by_default(
+    hass: HomeAssistant, loaded_entry
+) -> None:
+    """The boiler's error number is shown without the user turning the sensor on first.
+
+    It was disabled by default, so a boiler fault showed only the separate fault-bit
+    sensor, which carries no error number.
+    """
+    coordinator: NavienSmartCoordinator = loaded_entry.runtime_data
+    try:
+        deliver(coordinator, {"macAddress": PHYSICAL_ID, "status": {"errorCode": 0}})
+        await hass.async_block_till_done()
+        registry = er.async_get(hass)
+        entity_id = registry.async_get_entity_id("sensor", DOMAIN, f"{DEVICE_ID}_error_code")
+        assert entity_id is not None
+        entry = registry.async_get(entity_id)
+        assert entry is not None
+        assert entry.disabled_by is None
+        state = hass.states.get(entity_id)
+        assert state is not None
+        assert state.state == "0"
+    finally:
+        await REAL_STOP_MQTT(coordinator)
