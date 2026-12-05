@@ -468,7 +468,6 @@ class BoilerErrorSensor(BoilerEntity, SensorEntity):  # pyright: ignore[reportIn
 
     _attr_name = "오류 코드"
     _attr_icon = "mdi:alert-circle-outline"
-    _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: NavienSmartCoordinator, device: BoilerDevice) -> None:
         super().__init__(coordinator, device)
