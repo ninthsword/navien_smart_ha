@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.26.15 — 2026-12-05
+
+- Boiler: the 오류 코드 sensor (the boiler's error number, with the manual's `E001` label and
+  fault name) is now enabled on new installs. It was disabled by default, so a boiler fault
+  showed only 고장 상태, which carries fault bits, not an error number. Existing installs
+  keep their setting and can enable the sensor once in its entity settings.
+
 ## v0.26.14 — 2026-12-01
 
 - Boiler gas statistics: when a month leaves the two months the server sends day by day, it
