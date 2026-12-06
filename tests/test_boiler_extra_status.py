@@ -238,7 +238,8 @@ for name in ("BoilerHeatingIntensitySensor", "BoilerReservationSensor"):
 binary_setup = source("binary_sensor.py").split("async_add_entities(entities)")[0]
 r.ok("BoilerHotWaterRunning" in binary_setup, "the hot-water-in-use sensor is registered")
 r.ok("BoilerHotWaterSustained" in binary_setup, "the sustained hot-water sensor is registered")
-r.ok("BoilerFaultProblem" in binary_setup, "the fault-status sensor is registered")
+r.ok("BoilerFaultProblem" not in binary_setup, "no problem sensor judges the fault bits")
+r.ok("BoilerFaultBitsSensor" in sensor_setup, "the fault bits are raw sensors")
 
 
 r.section("flow sensor entities")

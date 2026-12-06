@@ -130,6 +130,7 @@ async def async_setup_entry(
         )
         entities.append(BoilerHeatingCirculationFlowSensor(coordinator, boiler, entry))
         entities.append(BoilerWifiSignalSensor(coordinator, boiler))
+        entities.extend(BoilerFaultBitsSensor(coordinator, boiler, index) for index in (1, 2))
         entities.append(BoilerHumiditySensor(coordinator, boiler))
         entities.append(BoilerModeSensor(coordinator, boiler))
         entities.append(BoilerErrorSensor(coordinator, boiler))
@@ -329,6 +330,34 @@ class BoilerWifiSignalSensor(BoilerEntity, SensorEntity):  # pyright: ignore[rep
     def native_value(self) -> int | None:  # pyright: ignore[reportIncompatibleVariableOverride]
         device = self.device
         return None if device is None else device.wifi_rssi
+
+
+# Preserve the HA MRO mixing cached descriptors and dynamic properties.
+class BoilerFaultBitsSensor(BoilerEntity, SensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
+    """``faultStatus1`` or ``faultStatus2`` as the raw number the boiler sends.
+
+    The bits were never identified, and the app stores these fields without showing them, so
+    a non-zero value is not called a fault. The boiler's fault is ``errorCode``.
+    """
+
+    _attr_icon = "mdi:numeric"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(
+        self, coordinator: NavienSmartCoordinator, device: BoilerDevice, index: int
+    ) -> None:
+        super().__init__(coordinator, device)
+        self._index = index
+        self._attr_name = f"상태 비트 {index}"
+        self._attr_unique_id = f"{device.device_id}_fault_status_{index}"
+
+    @property
+    # HA declares a cached descriptor; retain dynamic property semantics.
+    def native_value(self) -> int | None:  # pyright: ignore[reportIncompatibleVariableOverride]
+        device = self.device
+        if device is None or (status := device.fault_status) is None:
+            return None
+        return status[self._index - 1]
 
 
 # Preserve the HA MRO mixing cached descriptors and dynamic properties.

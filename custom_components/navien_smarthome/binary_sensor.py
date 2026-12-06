@@ -10,6 +10,7 @@ from homeassistant.components.binary_sensor import (
 )
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import NavienSmartConfigEntry
@@ -17,7 +18,7 @@ from .airone import AironeDevice
 from .ble_mat import is_mat_entry
 from .ble_mat.entities import async_setup_mat_binary_sensors
 from .boiler import BoilerDevice
-from .const import AIRONE_SENSOR_KINDS
+from .const import AIRONE_SENSOR_KINDS, DOMAIN
 from .coordinator import NavienSmartCoordinator
 from .entity import (
     AironeEntity,
@@ -37,6 +38,19 @@ async def async_setup_entry(
         await async_setup_mat_binary_sensors(hass, entry, async_add_entities)
         return
     coordinator = entry.runtime_data
+    # The fault-bit problem sensor called any non-zero faultStatus a fault, though the bits
+    # were never identified and the app shows them nowhere. They are raw sensors now.
+    registry = er.async_get(hass)
+    retired_unique_ids = {
+        f"{boiler.device_id}_fault_status" for boiler in coordinator.boilers.values()
+    }
+    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if (
+            entity.domain == "binary_sensor"
+            and entity.platform == DOMAIN
+            and entity.unique_id in retired_unique_ids
+        ):
+            registry.async_remove(entity.entity_id)
     entities: list[BinarySensorEntity] = []
     for device in (coordinator.data or {}).values():
         control = device.heat_control
@@ -52,7 +66,6 @@ async def async_setup_entry(
     for boiler in coordinator.boilers.values():
         entities.append(BoilerHotWaterRunning(coordinator, boiler))
         entities.append(BoilerHotWaterSustained(coordinator, boiler))
-        entities.append(BoilerFaultProblem(coordinator, boiler))
         entities.append(BoilerHeatingPumpRunning(coordinator, boiler, entry))
 
     async_add_entities(entities)
@@ -210,39 +223,6 @@ class BoilerHotWaterSustained(BoilerEntity, BinarySensorEntity):  # pyright: ign
     def is_on(self) -> bool | None:  # pyright: ignore[reportIncompatibleVariableOverride]
         device = self.device
         return None if device is None else device.hot_water_sustained
-
-
-# Preserve the HA MRO mixing cached descriptors and dynamic properties.
-class BoilerFaultProblem(BoilerEntity, BinarySensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
-    """A non-zero ``faultStatus1`` or ``faultStatus2`` is a problem.
-
-    What the individual bits mean is unknown. The raw values stay as attributes so they can
-    be cross-checked against a user report.
-    """
-
-    _attr_name = "고장 상태"
-    _attr_device_class = BinarySensorDeviceClass.PROBLEM
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
-
-    def __init__(self, coordinator: NavienSmartCoordinator, device: BoilerDevice) -> None:
-        super().__init__(coordinator, device)
-        self._attr_unique_id = f"{device.device_id}_fault_status"
-
-    @property
-    # HA declares a cached descriptor; retain dynamic property semantics.
-    def is_on(self) -> bool | None:  # pyright: ignore[reportIncompatibleVariableOverride]
-        device = self.device
-        if device is None or (status := device.fault_status) is None:
-            return None
-        return any(status)
-
-    @property
-    # HA declares a cached descriptor; retain dynamic property semantics.
-    def extra_state_attributes(self) -> dict[str, int] | None:  # pyright: ignore[reportIncompatibleVariableOverride]
-        device = self.device
-        if device is None or (status := device.fault_status) is None:
-            return None
-        return {"faultStatus1": status[0], "faultStatus2": status[1]}
 
 
 # Preserve the HA MRO mixing cached descriptors and dynamic properties.

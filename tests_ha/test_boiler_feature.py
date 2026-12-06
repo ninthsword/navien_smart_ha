@@ -616,3 +616,45 @@ async def test_error_code_sensor_is_enabled_by_default(
         assert state.state == "0"
     finally:
         await REAL_STOP_MQTT(coordinator)
+
+
+async def test_fault_bits_are_raw_numbers_not_a_problem(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """faultStatus1/2 show as raw numbers; nothing calls a non-zero value a fault.
+
+    The app stores these fields but shows them nowhere, and their bits were never
+    identified. A problem sensor that turned on for any non-zero value read like a boiler
+    fault while errorCode stayed 0.
+    """
+    coordinator: NavienSmartCoordinator = loaded_entry.runtime_data
+    registry = er.async_get(hass)
+    retired = registry.async_get_or_create(
+        "binary_sensor", DOMAIN, f"{DEVICE_ID}_fault_status", config_entry=loaded_entry
+    )
+    try:
+        assert await hass.config_entries.async_reload(loaded_entry.entry_id)
+        await hass.async_block_till_done()
+        coordinator = loaded_entry.runtime_data
+        assert registry.async_get(retired.entity_id) is None
+        assert registry.async_get_entity_id("binary_sensor", DOMAIN, f"{DEVICE_ID}_fault_status") is None
+
+        deliver(
+            coordinator,
+            {"macAddress": PHYSICAL_ID, "status": {"faultStatus1": 32, "faultStatus2": 0}},
+        )
+        await hass.async_block_till_done()
+        values = []
+        for suffix in ("fault_status_1", "fault_status_2"):
+            entity_id = registry.async_get_entity_id("sensor", DOMAIN, f"{DEVICE_ID}_{suffix}")
+            assert entity_id is not None
+            entry = registry.async_get(entity_id)
+            assert entry is not None
+            assert entry.disabled_by is None
+            state = hass.states.get(entity_id)
+            assert state is not None
+            assert state.attributes.get("device_class") is None
+            values.append(state.state)
+        assert values == ["32", "0"]
+    finally:
+        await REAL_STOP_MQTT(loaded_entry.runtime_data)
