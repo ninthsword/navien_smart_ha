@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.26.16 — 2026-12-06
+
+- Boiler: 고장 상태 is replaced by two diagnostic sensors, 상태 비트 1 and 상태 비트 2, which show
+  faultStatus1 and faultStatus2 as the raw numbers the boiler sends. The bits were never
+  identified and the Navien app shows them nowhere, so a non-zero value is no longer called a
+  fault; the boiler's fault is 오류 코드. The old 고장 상태 entity is removed on update, so an
+  automation or card that used it needs to point elsewhere.
+
 ## v0.26.15 — 2026-12-05
 
 - Boiler: the 오류 코드 sensor (the boiler's error number, with the manual's `E001` label and
