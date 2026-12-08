@@ -148,9 +148,13 @@ class NavienSmartCoordinator(DataUpdateCoordinator[dict[str, NavienDevice]]):
         # boiler whose REST entry lost `Properties.did`) still starts gas once, never twice.
         self._boiler_gas_step_reached: set[str] = set()
         self._boiler_gas_started: set[str] = set()
+        # Boilers the start step of this run skipped as offline. One of them gets status/start
+        # once it reports, since only that answer carries the capabilities the controls need.
+        self._boiler_start_skipped: set[str] = set()
         self._boiler_gas_run = 0
-        # Late gas starts run as background tasks outside the MQTT client's own task, so stop
-        # cancels them itself: one finishing its request after stop would re-create timers.
+        # Late gas starts and late status/start sends run as background tasks outside the MQTT
+        # client's own task, so stop cancels them itself: one finishing its request after stop
+        # would re-create timers.
         self._boiler_gas_tasks: set[asyncio.Task[None]] = set()
         # **Even one-shot timers are held.** Waking after an unload or reload would have an
         # integration that no longer exists send a request to the server. The exception is
@@ -726,6 +730,7 @@ class NavienSmartCoordinator(DataUpdateCoordinator[dict[str, NavienDevice]]):
         self._boiler_gas_step_reached.clear()
         self._boiler_gas_started.clear()
         self._boiler_gas_run += 1
+        self._boiler_start_skipped.clear()
         for device in (self.data or {}).values():
             # **Read what is stored first.** Online or offline makes no difference, because
             # the server answers rather than the device. Confirmed on two real devices.
@@ -767,6 +772,7 @@ class NavienSmartCoordinator(DataUpdateCoordinator[dict[str, NavienDevice]]):
                 continue
             if not boiler.connected:
                 _LOGGER.debug("%s 는 오프라인이라 상태를 요청하지 않습니다", boiler.nickname)
+                self._boiler_start_skipped.add(device_id)
                 continue
             try:
                 payload = boiler.build_start_payload(self._boiler_client_id())
@@ -824,6 +830,40 @@ class NavienSmartCoordinator(DataUpdateCoordinator[dict[str, NavienDevice]]):
         self._boiler_gas_tasks.add(task)
         task.add_done_callback(self._boiler_gas_tasks.discard)
 
+    @callback
+    def _async_send_late_boiler_start(self, boiler: BoilerDevice) -> None:
+        """Send status/start once in this run to a boiler that missed the start step.
+
+        After a power cut the subscription can come up before the boiler does; the start step
+        skips an offline boiler, so its first report arrives without the capabilities, and
+        the controls stay unavailable until the next run. The boiler leaves the skipped set
+        before the send, so reports arriving while it is in flight add nothing. It also reaches
+        its gas step here, so a feature declaring gas usage starts the gas query as it would
+        have at the start step.
+        """
+        self._boiler_start_skipped.discard(boiler.device_id)
+        self._boiler_gas_step_reached.add(boiler.device_id)
+        config_entry = self.config_entry
+        assert config_entry is not None
+        task = config_entry.async_create_background_task(
+            self.hass,
+            self._async_send_late_boiler_start_task(boiler.device_id, self._boiler_gas_run),
+            f"navien boiler start {boiler.device_seq}",
+        )
+        self._boiler_gas_tasks.add(task)
+        task.add_done_callback(self._boiler_gas_tasks.discard)
+
+    async def _async_send_late_boiler_start_task(self, device_id: str, run: int) -> None:
+        boiler = self.boilers.get(device_id)
+        if boiler is None or run != self._boiler_gas_run or not self.mqtt_connected:
+            return
+        try:
+            payload = boiler.build_start_payload(self._boiler_client_id())
+            await self._async_send_boiler_payload(boiler, payload)
+            _LOGGER.debug("%s 에 늦은 초기 상태를 요청했습니다", boiler.nickname)
+        except (HomeAssistantError, NavienSmartError, ValueError) as err:
+            _LOGGER.debug("%s 늦은 초기 상태 요청 실패: %s", boiler.nickname, err)
+
     async def _async_start_late_boiler_gas_task(self, device_id: str, run: int) -> None:
         boiler = self.boilers.get(device_id)
         # Stopped or restarted before the task ran: that run's gas start is no longer ours.
@@ -845,6 +885,7 @@ class NavienSmartCoordinator(DataUpdateCoordinator[dict[str, NavienDevice]]):
         self._boiler_gas_step_reached.clear()
         self._boiler_gas_started.clear()
         self._boiler_gas_run += 1
+        self._boiler_start_skipped.clear()
         for unsub in self._boiler_silence_unsubs.values():
             unsub()
         self._boiler_silence_unsubs.clear()
@@ -974,6 +1015,12 @@ class NavienSmartCoordinator(DataUpdateCoordinator[dict[str, NavienDevice]]):
         feature_taken = device.apply_status(status)
         if feature_taken:
             self._async_start_late_boiler_gas(device)
+        if (
+            not device.feature
+            and device.connected
+            and device.device_id in self._boiler_start_skipped
+        ):
+            self._async_send_late_boiler_start(device)
         if not feature_only:
             self._schedule_boiler_silence_check(device)
         if is_gas_update:

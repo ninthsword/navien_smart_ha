@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.26.17 — 2026-12-08
+
+- Boiler: after a power cut, Home Assistant can start before the boiler is back online. The
+  boiler's capabilities arrive only in the answer to the start request, which was skipped for
+  an offline boiler and not sent again, so the sensors filled in while the heating, hot-water
+  and switch controls stayed unavailable until the next restart. A boiler that was offline at
+  start now gets that request once when it reports, and its gas usage query starts as well.
+
 ## v0.26.16 — 2026-12-06
 
 - Boiler: 고장 상태 is replaced by two diagnostic sensors, 상태 비트 1 and 상태 비트 2, which show

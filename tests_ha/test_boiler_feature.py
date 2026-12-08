@@ -658,3 +658,69 @@ async def test_fault_bits_are_raw_numbers_not_a_problem(
         assert values == ["32", "0"]
     finally:
         await REAL_STOP_MQTT(loaded_entry.runtime_data)
+
+
+def start_calls(api: Any) -> list[Any]:
+    return [c for c in api.async_boiler_request.await_args_list if is_start(dict(c.kwargs))]
+
+
+async def test_boiler_back_after_start_step_gets_one_start_request(
+    hass: HomeAssistant, loaded_entry
+) -> None:
+    """A boiler offline at the start step asks for its capabilities once it reports.
+
+    After a power cut Home Assistant can subscribe before the boiler is back online. The
+    start step skips an offline boiler, and only status/start carries the capability
+    declaration, so the controls stayed unavailable while the sensors already had values.
+    The answer here brings no feature at first, so only the once-per-run mark stops repeats.
+    """
+    coordinator: NavienSmartCoordinator = loaded_entry.runtime_data
+    wire_transports(coordinator)
+    api: Any = coordinator.api
+    boiler = coordinator.boilers[DEVICE_ID]
+    boiler.feature = {}
+    boiler.connected = False
+    try:
+        await coordinator._async_request_initial_state()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert start_calls(api) == []
+
+        coordinator.boilers[DEVICE_ID].connected = True
+        for busy in (1, 2, 1):
+            deliver(
+                coordinator,
+                {"macAddress": PHYSICAL_ID, "status": {"operationMode": 2, "operationBusy": busy}},
+            )
+            await hass.async_block_till_done(wait_background_tasks=True)
+        assert len(start_calls(api)) == 1
+
+        deliver(coordinator, {"macAddress": PHYSICAL_ID, "feature": FEATURE})
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert coordinator.boilers[DEVICE_ID].supports_feature("powerUse")
+        assert coordinator.boiler_gas_requests == 1
+        assert len(start_calls(api)) == 1
+    finally:
+        await REAL_STOP_MQTT(coordinator)
+
+
+async def test_boiler_started_in_the_step_gets_no_late_start(
+    hass: HomeAssistant, loaded_entry
+) -> None:
+    """A boiler the start step reached gets no second status/start from a later report."""
+    coordinator: NavienSmartCoordinator = loaded_entry.runtime_data
+    wire_transports(coordinator)
+    api: Any = coordinator.api
+    coordinator.boilers[DEVICE_ID].feature = {}
+    try:
+        await coordinator._async_request_initial_state()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert len(start_calls(api)) == 1
+
+        deliver(
+            coordinator,
+            {"macAddress": PHYSICAL_ID, "status": {"operationMode": 2, "operationBusy": 1}},
+        )
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert len(start_calls(api)) == 1
+    finally:
+        await REAL_STOP_MQTT(coordinator)
