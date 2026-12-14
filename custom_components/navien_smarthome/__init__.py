@@ -23,7 +23,7 @@ from .ble_mat.setup import (
 )
 from .const import CONF_HOME_SEQ
 from .coordinator import NavienSmartCoordinator
-from .entity import airone_device_info
+from .entity import airone_device_metadata
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -78,8 +78,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: NavienSmartConfigEntry) 
 
     registry = dr.async_get(hass)
     for device in coordinator.airone.values():
+        metadata = airone_device_metadata(device)
         parent = registry.async_get_or_create(
-            config_entry_id=entry.entry_id, **airone_device_info(device)
+            config_entry_id=entry.entry_id,
+            identifiers=metadata.identifiers,
+            manufacturer=metadata.manufacturer,
+            name=metadata.name,
+            model=metadata.model,
+            model_id=metadata.model_id,
+            serial_number=metadata.serial_number,
+            sw_version=metadata.sw_version,
         )
         coordinator.airone_device_registry_ids[device.device_id] = parent.id
 

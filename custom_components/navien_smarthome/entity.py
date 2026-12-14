@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 from typing import Any, TypeVar
 
 from homeassistant.components.climate.const import ATTR_HVAC_ACTION, HVACAction
@@ -114,7 +115,18 @@ class NavienSmartEntity(CoordinatorEntity[NavienSmartCoordinator]):
         return super().available and device is not None and device.available
 
 
-def airone_device_info(device: AironeDevice) -> DeviceInfo:
+@dataclass(frozen=True, slots=True)
+class AironeDeviceMetadata:
+    identifiers: set[tuple[str, str]]
+    manufacturer: str
+    name: str
+    model: str
+    model_id: str | None
+    serial_number: str
+    sw_version: str | None
+
+
+def airone_device_metadata(device: AironeDevice) -> AironeDeviceMetadata:
     """Share complete parent metadata between setup and platform entities."""
     firmware = device.rc_version
     if firmware and device.odu_version:
@@ -122,7 +134,7 @@ def airone_device_info(device: AironeDevice) -> DeviceInfo:
     elif not firmware and device.odu_version:
         firmware = f"실외기 {device.odu_version}"
 
-    return DeviceInfo(
+    return AironeDeviceMetadata(
         identifiers={(DOMAIN, device.device_id)},
         manufacturer="경동나비엔",
         name=device.nickname,
@@ -130,6 +142,19 @@ def airone_device_info(device: AironeDevice) -> DeviceInfo:
         model_id=device.model_code or None,
         serial_number=device.device_id,
         sw_version=firmware,
+    )
+
+
+def airone_device_info(device: AironeDevice) -> DeviceInfo:
+    metadata = airone_device_metadata(device)
+    return DeviceInfo(
+        identifiers=metadata.identifiers,
+        manufacturer=metadata.manufacturer,
+        name=metadata.name,
+        model=metadata.model,
+        model_id=metadata.model_id,
+        serial_number=metadata.serial_number,
+        sw_version=metadata.sw_version,
     )
 
 

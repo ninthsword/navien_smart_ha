@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
@@ -162,6 +163,8 @@ async def test_parent_registered_before_forwarding(hass, config_entry, devices):
     from custom_components.navien_smarthome.coordinator import NavienSmartCoordinator
 
     airone = devices[1]
+    airone.rc_version = "1.2"
+    airone.odu_version = "3.4"
 
     async def refresh(coordinator):
         coordinator.airone = {airone.device_id: airone}
@@ -173,12 +176,16 @@ async def test_parent_registered_before_forwarding(hass, config_entry, devices):
         ) if (DOMAIN, airone.device_id) in item.identifiers), None)
         assert parent is not None, "AIRONE_PARENT_NOT_REGISTERED_BEFORE_FORWARD"
         assert entry.runtime_data.airone_device_registry_ids[airone.device_id] == parent.id
+        assert parent.identifiers == {(DOMAIN, airone.device_id)}
+        assert parent.manufacturer == "경동나비엔"
         assert parent.name == airone.nickname
         assert parent.model == airone.model_name
         assert parent.model_id == airone.model_code
         assert parent.serial_number == airone.device_id
+        assert parent.sw_version == "1.2 (실외기 3.4)"
 
     with (
+        patch("custom_components.navien_smarthome.entity.DeviceInfo", SimpleNamespace),
         patch("custom_components.navien_smarthome.NavienSmartApi.async_login", new=AsyncMock()),
         patch.object(NavienSmartCoordinator, "async_config_entry_first_refresh", refresh),
         patch.object(NavienSmartCoordinator, "async_restore_state", new=AsyncMock()),
