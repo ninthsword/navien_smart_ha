@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.26.18 — 2026-12-14
+
+- Airone: pass parent device metadata as explicit keyword arguments when registering the Airone
+  parent device during setup, instead of unpacking a `DeviceInfo` instance with `**`. This removes
+  the Home Assistant deprecation warning for `DeviceInfo.keys()` (scheduled for removal in
+  Home Assistant 2027.12).
+
 ## v0.26.17 — 2026-12-08
 
 - Boiler: after a power cut, Home Assistant can start before the boiler is back online. The
