@@ -14,15 +14,15 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import (
-    MockConfigEntry,
-    async_fire_time_changed,
-)
 
 from custom_components.navien_smarthome.airone import AironeDevice
 from custom_components.navien_smarthome.coordinator import NavienSmartCoordinator
 from custom_components.navien_smarthome.models import NavienDevice
 
+from ._ha_compat import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 from .conftest import entity_id_for_unique_id
 from .devices import FAN_AIRONE_ID, make_fan_airone, make_mat
 

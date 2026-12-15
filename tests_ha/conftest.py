@@ -11,7 +11,8 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from ._ha_compat import MockConfigEntry
 
 # Pytest 9 uses importlib collection and does not prepend the checkout automatically.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
