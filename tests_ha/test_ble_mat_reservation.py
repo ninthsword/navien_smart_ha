@@ -12,11 +12,11 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.navien_smarthome.ble_mat import connection, transport
 from custom_components.navien_smarthome.const import DOMAIN
 
+from ._ha_compat import MockConfigEntry
 from .test_ble_mat import (
     HEATING,
     OFF_RESERVED,

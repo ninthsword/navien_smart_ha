@@ -16,10 +16,6 @@ from homeassistant.const import STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import (
-    MockConfigEntry,
-    async_fire_time_changed,
-)
 
 from custom_components.navien_smarthome.airone import AironeDevice
 from custom_components.navien_smarthome.boiler import (
@@ -32,6 +28,10 @@ from custom_components.navien_smarthome.const import DOMAIN
 from custom_components.navien_smarthome.coordinator import NavienSmartCoordinator
 from custom_components.navien_smarthome.models import NavienDevice
 
+from ._ha_compat import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 from .conftest import entity_id_for_unique_id, make_airone, make_mat
 
 # Kept before loaded_entry patches the class, so a test can run the real stop path.

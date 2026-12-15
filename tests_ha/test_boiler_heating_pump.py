@@ -12,7 +12,6 @@ from homeassistant.const import CONF_ADDRESS, STATE_OFF, STATE_ON, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import event as event_helpers
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.navien_smarthome.ble_mat import CONF_MAT_MODEL
 from custom_components.navien_smarthome.ble_mat.connection import CONF_MAT_ID
@@ -20,6 +19,7 @@ from custom_components.navien_smarthome.boiler import BoilerDevice
 from custom_components.navien_smarthome.const import CONF_HEATING_ENTITIES, DOMAIN
 from custom_components.navien_smarthome.models import NavienDevice
 
+from ._ha_compat import MockConfigEntry
 from .conftest import entity_id_for_unique_id
 
 BOILER_ID = "0011223344556272"

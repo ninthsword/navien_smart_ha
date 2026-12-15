@@ -19,7 +19,6 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.navien_smarthome import PLATFORMS as CLOUD_PLATFORMS
 from custom_components.navien_smarthome.ble_mat import (
@@ -40,6 +39,7 @@ from custom_components.navien_smarthome.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 
+from ._ha_compat import MockConfigEntry
 from .conftest import entity_id_for_unique_id
 
 ADDRESS = "00:11:22:33:44:55"

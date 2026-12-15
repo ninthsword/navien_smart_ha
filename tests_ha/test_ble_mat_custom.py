@@ -10,12 +10,12 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.navien_smarthome.ble_mat import CONF_MAT_MODEL, connection
 from custom_components.navien_smarthome.ble_mat.programs import CONF_CUSTOM_PROGRAMS
 from custom_components.navien_smarthome.const import DOMAIN
 
+from ._ha_compat import MockConfigEntry
 from .test_ble_mat import (
     HEATING,
     OFF_STATUS,

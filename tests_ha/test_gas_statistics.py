@@ -11,15 +11,13 @@ from homeassistant.components.recorder.statistics import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.components.recorder.common import (
-    async_recorder_block_till_done,
-)
 
 from custom_components.navien_smarthome.gas_statistics import (
     async_import_gas_statistics,
     statistic_id,
 )
 
+from ._ha_compat import async_recorder_block_till_done
 from .conftest import make_boiler
 
 

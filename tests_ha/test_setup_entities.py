@@ -226,6 +226,7 @@ async def test_monitor_registry_identity_survives_reload(hass, monitored_entry, 
     """An existing monitor remains separate and attached to the same parent."""
     from homeassistant.helpers import device_registry as dr
     from homeassistant.helpers import entity_registry as er
+    from homeassistant.helpers.typing import UNDEFINED
 
     from custom_components.navien_smarthome.entity import AironeMonitorEntity
 
@@ -238,8 +239,13 @@ async def test_monitor_registry_identity_survives_reload(hass, monitored_entry, 
     assert isinstance(registered, dr.DeviceEntry)
     assert registered.via_device_id == parent.id
     info = AironeMonitorEntity(entry.runtime_data, devices[1], monitor).device_info
-    assert info is not None and info.get("via_device_id") == parent.id
-    assert "via_device" not in info
+    assert info is not None
+    if isinstance(info, dict):
+        assert info.get("via_device_id") == parent.id
+        assert "via_device" not in info
+    else:
+        assert getattr(info, "via_device_id", None) == parent.id
+        assert getattr(info, "via_device", UNDEFINED) is UNDEFINED
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     reloaded = er.async_get(hass).async_get(entity_id)
