@@ -79,6 +79,17 @@ _MQTT_CLIENT_ID = re.compile(
 _MQTT_HOME_NUMBER = re.compile(
     r"\b\d+(?=/(?:smarttok|mate|airone|scada|homeauto)(?:/|\Z))"
 )
+# A MAC (12 hex digits) or device id (16) under a key nobody listed, as a new model may send.
+# Both letters and digits are required: an all-digit run can be a timestamp or a schedule.
+_HEX_DEVICE_ID = re.compile(
+    r"(?<![0-9A-Za-z])(?=[0-9]*[A-Fa-f])(?=[A-Fa-f]*[0-9])"
+    r"(?:[0-9A-Fa-f]{16}|[0-9A-Fa-f]{12})(?![0-9A-Za-z])"
+)
+_SEPARATED_MAC = re.compile(
+    r"(?<![0-9A-Fa-f])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f])"
+)
+# A key whose name contains one of these (case and underscores ignored) loses its whole value.
+_SECRET_KEY_PARTS = ("serial", "macaddress")
 
 
 async def async_get_config_entry_diagnostics(
@@ -209,9 +220,10 @@ async def async_get_config_entry_diagnostics(
 def _identifiers(raw_devices: list[dict[str, Any]]) -> list[str]:
     """Collect the identifier **values** that have to be redacted.
 
-    The targets are the strings carried by the keys in `TO_REDACT`. Anything shorter than 8
-    characters is dropped: a short value can occur by chance inside another string, and
-    scrubbing it would corrupt a perfectly good value.
+    The targets are the strings carried by the keys in `TO_REDACT` and by keys named like a
+    serial number or MAC. Anything shorter than 8 characters is dropped: a short value can
+    occur by chance inside another string, and scrubbing it would corrupt a perfectly good
+    value.
     """
     found: set[str] = set()
 
@@ -222,7 +234,7 @@ def _identifiers(raw_devices: list[dict[str, Any]]) -> list[str]:
         elif isinstance(value, list):
             for inner in value:
                 walk(inner, key)
-        elif isinstance(value, str) and key in TO_REDACT:
+        elif isinstance(value, str) and (key in TO_REDACT or _is_secret_key(key)):
             text = value.strip()
             if len(text) >= 8:
                 found.add(text)
@@ -233,14 +245,27 @@ def _identifiers(raw_devices: list[dict[str, Any]]) -> list[str]:
     return sorted(found, key=len, reverse=True)
 
 
+def _is_secret_key(key: Any) -> bool:
+    name = str(key).lower().replace("_", "")
+    return any(part in name for part in _SECRET_KEY_PARTS)
+
+
 def _scrub(value: Any, secrets: list[str]) -> Any:
-    """Scrub identifiers, MQTT client ids and home numbers before known topic prefixes.
+    """Scrub identifiers, MQTT client ids, home numbers before known topic prefixes, values
+    shaped like a device id, and the values of keys named like a serial number or MAC.
 
     Shape rules run even without collected identifiers to protect future string fields.
     Find all spans in the original text and merge them before replacing any matches.
     """
     if isinstance(value, dict):
-        return {key: _scrub(inner, secrets) for key, inner in value.items()}
+        return {
+            key: (
+                "**REDACTED**"
+                if inner not in (None, "") and _is_secret_key(key)
+                else _scrub(inner, secrets)
+            )
+            for key, inner in value.items()
+        }
     if isinstance(value, list):
         return [_scrub(inner, secrets) for inner in value]
     if isinstance(value, str):
@@ -250,7 +275,12 @@ def _scrub(value: Any, secrets: list[str]) -> Any:
             while start != -1:
                 spans.append((start, start + len(secret)))
                 start = value.find(secret, start + 1)
-        for pattern in (_MQTT_CLIENT_ID, _MQTT_HOME_NUMBER):
+        for pattern in (
+            _MQTT_CLIENT_ID,
+            _MQTT_HOME_NUMBER,
+            _HEX_DEVICE_ID,
+            _SEPARATED_MAC,
+        ):
             match = pattern.search(value)
             while match is not None:
                 spans.append(match.span())
