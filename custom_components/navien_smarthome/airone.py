@@ -410,6 +410,8 @@ class AironeDevice:
     # again. Memory only: a restart keeps just what the restored state shows.
     wind_memory: dict[tuple[int, int], int] = field(repr=False, default_factory=dict)
 
+    offline_polls: int = 0
+
     # -- construction ------------------------------------------------------
 
     @classmethod

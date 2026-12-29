@@ -678,7 +678,7 @@ class BoilerDevice:
         for row in self._gas_rows("gasMeterThisMonth"):
             year = _integer(row.get("year"))
             month = _integer(row.get("month"))
-            if year is not None and month is not None:
+            if year is not None and month is not None and 1 <= year <= 9999 and 1 <= month <= 12:
                 return date(year, month, 1)
         return None
 

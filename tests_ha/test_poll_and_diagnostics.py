@@ -77,6 +77,19 @@ async def test_poll_rebuild_retains_live_state_and_records(
     assert rebuilt_boiler.status["mqttAfterPoll"] == 11
 
 
+async def test_airone_offline_polls_survive_recovery_in_diagnostics(
+    hass: HomeAssistant, loaded_entry
+) -> None:
+    coordinator = loaded_entry.runtime_data
+    raw = coordinator.airone["AIRONE001"].raw
+    coordinator._async_update_air_sensors = AsyncMock()
+    for connected, expected in ((0, 1), (0, 2), (1, 2)):
+        coordinator.api.async_get_devices = AsyncMock(return_value=[dict(raw, connected=connected)])
+        await coordinator._async_collect()
+        result = await async_get_config_entry_diagnostics(hass, loaded_entry)
+        assert result["airone_entities"][0]["offline_polls"] == expected
+
+
 async def test_diagnostics_redacts_keys_and_embedded_identifiers(
     hass: HomeAssistant, loaded_entry
 ) -> None:
