@@ -273,6 +273,18 @@ class MatConnection:
         self._refusals = 0
         self._cache_cleared = False
         self._attempt_authenticated = False
+        self._attempt_unexpected_disconnect = False
+        self._connect_attempts = 0
+        self._authenticated_sessions = 0
+        self._unexpected_disconnects = 0
+        self._silence_timeouts = 0
+        self._immediate_retries = 0
+        self._connect_failures = 0
+        self._last_disconnect_reason: str | None = None
+        self._last_disconnect: float | None = None
+        self._last_loss: float | None = None
+        self._connected_since: float | None = None
+        self._last_reconnect_seconds: float | None = None
 
     @property
     def display_status(self) -> MatStatus | None:
@@ -393,6 +405,7 @@ class MatConnection:
 
     async def _async_cancel_loop(self) -> None:
         self._generation += 1
+        self._last_loss = None
         self._retry_immediately = False
         self._clear_display()
         self._link_lost()
@@ -412,6 +425,10 @@ class MatConnection:
         self.async_start()
         self._publish()
 
+    def _record_disconnect(self, reason: str) -> None:
+        self._last_disconnect_reason = reason
+        self._last_disconnect = monotonic()
+
     async def _async_run(self) -> None:
         self._refusals = 0
         self._cache_cleared = False
@@ -420,6 +437,8 @@ class MatConnection:
             try:
                 await self._async_attempt()
             except _Refused:
+                self._connect_failures += 1
+                self._record_disconnect("refused")
                 self._refusals += 1
                 if self._refusals >= MAX_REFUSALS:
                     _LOGGER.warning("블루투스 매트가 등록을 거부했습니다. 다시 등록해 주세요.")
@@ -430,6 +449,14 @@ class MatConnection:
                 continue
             except Exception as err:
                 self._refusals = 0
+                if not self._attempt_authenticated:
+                    self._connect_failures += 1
+                    if not self._attempt_unexpected_disconnect:
+                        self._record_disconnect(
+                            "device_not_found"
+                            if isinstance(err, _DeviceNotFound)
+                            else type(err).__name__
+                        )
                 if self._attempt_authenticated or isinstance(err, _DeviceNotFound):
                     retry_floor = RETRY_FLOOR
                 else:
@@ -464,7 +491,9 @@ class MatConnection:
             )
 
     async def _async_attempt(self) -> None:
+        self._connect_attempts += 1
         self._attempt_authenticated = False
+        self._attempt_unexpected_disconnect = False
         device = transport.async_ble_device(self.hass, self.address)
         if device is None:
             raise _DeviceNotFound("not seen")
@@ -479,6 +508,11 @@ class MatConnection:
             # async_connect returned can be lost.
             if connected and generation == self._generation:
                 self._generation += 1
+                self._attempt_unexpected_disconnect = True
+                self._unexpected_disconnects += 1
+                self._record_disconnect("unexpected_disconnect")
+                if self.authenticated and self._last_loss is None:
+                    self._last_loss = self._last_disconnect
                 self._link_lost(unexpected=True)
 
         @callback
@@ -504,6 +538,13 @@ class MatConnection:
             if reply.code != REPLY_AUTHENTICATED:
                 raise _LinkError("unexpected reply")
             self._attempt_authenticated = True
+            self._authenticated_sessions += 1
+            self._connected_since = monotonic()
+            if self._last_loss is not None:
+                self._last_reconnect_seconds = round(
+                    max(0.0, self._connected_since - self._last_loss), 2
+                )
+                self._last_loss = None
             self._publish()
             await self._async_watch()
         finally:
@@ -533,6 +574,10 @@ class MatConnection:
                 async with asyncio.timeout(SILENCE_TIMEOUT):
                     await self._activity.wait()
             except TimeoutError:
+                self._silence_timeouts += 1
+                self._record_disconnect("silence_timeout")
+                if self._last_loss is None:
+                    self._last_loss = self._last_disconnect
                 self._clear_display()
                 raise
 
@@ -544,6 +589,7 @@ class MatConnection:
             if self._immediate_retry_available:
                 self._immediate_retry_available = False
                 self._retry_immediately = True
+                self._immediate_retries += 1
         self._stable_since = None
         self._since_send = None
         self._reservation_set_kind = None
@@ -552,6 +598,7 @@ class MatConnection:
         if self._reply is not None and not self._reply.done():
             self._reply.set_result(None)
         self.authenticated = False
+        self._connected_since = None
         self.status = None
         self._publish()
 
@@ -673,9 +720,26 @@ class MatConnection:
             self._store.async_delay_save(self._payload, 1)
 
     def diagnostics(self) -> dict[str, Any]:
+        now = monotonic()
         status = self.status
         return {
             "connection": "bluetooth_mat",
+            "connect_attempts": self._connect_attempts,
+            "authenticated_sessions": self._authenticated_sessions,
+            "unexpected_disconnects": self._unexpected_disconnects,
+            "silence_timeouts": self._silence_timeouts,
+            "immediate_retries": self._immediate_retries,
+            "connect_failures": self._connect_failures,
+            "last_disconnect_reason": self._last_disconnect_reason,
+            "last_disconnect_seconds_ago": (
+                round(max(0.0, now - self._last_disconnect), 1)
+                if self._last_disconnect is not None else None
+            ),
+            "connected_seconds": (
+                round(max(0.0, now - self._connected_since), 1)
+                if self.authenticated and self._connected_since is not None else None
+            ),
+            "last_reconnect_seconds": self._last_reconnect_seconds,
             "link_state": self.link_state,
             "enabled": self.enabled,
             "has_stored_heating_status": self.stored_status is not None,

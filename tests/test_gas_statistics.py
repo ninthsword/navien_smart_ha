@@ -163,6 +163,11 @@ r.section("the cycle start comes from the server, not the wall clock")
 
 device.apply_status({"__gas_meter__": GAS_METER}, now=400.0)
 r.ok(device.gas_month_start == date(2026, 8, 1), "the first of the month this month's array names")
+for month in (0, 13):
+    device.apply_status(
+        {"__gas_meter__": {"gasMeterThisMonth": [day_row(2026, month, 1, 10)]}}, now=450.0
+    )
+    r.ok(device.gas_month_start is None, f"invalid month {month} has no cycle start")
 device.apply_status({"__gas_meter__": {}}, now=500.0)
 r.ok(device.gas_month_start is None, "with no array, the month is not guessed")
 r.ok(
