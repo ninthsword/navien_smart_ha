@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.26.19 — 2026-12-29
+
+- Airone: add newly reported air-quality sensors without reloading the integration.
+  Only devices present at setup are followed. A new sensor uses the air monitor when one is present.
+- Diagnostics: redact more device identifiers, serial numbers and MAC addresses in cloud
+  diagnostics, including mixed-case MAC fields and matching identifiers embedded in text.
+
 ## v0.26.18 — 2026-12-14
 
 - Airone: pass parent device metadata as explicit keyword arguments when registering the Airone

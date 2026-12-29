@@ -11,6 +11,7 @@ from homeassistant.const import ATTR_DEVICE_CLASS, ATTR_UNIT_OF_MEASUREMENT
 from homeassistant.core import HomeAssistant
 
 from .conftest import entity_id_for_unique_id
+from .devices import make_airone
 
 
 async def test_setup_unload_and_reload_listener(
@@ -274,3 +275,78 @@ async def test_absent_monitor_keeps_sensor_on_parent(hass, loaded_entry):
     assert sensor is not None and sensor.device_id == parent.id
     assert not any((DOMAIN, "AIRONE001_airmonitor") in item.identifiers
                    for item in dr.async_entries_for_config_entry(registry, loaded_entry.entry_id))
+
+
+def _air_unique_ids(hass: HomeAssistant, entry_id: str) -> list[str]:
+    from homeassistant.helpers import entity_registry as er
+
+    return sorted(
+        item.unique_id
+        for item in er.async_entries_for_config_entry(er.async_get(hass), entry_id)
+        if "_air_" in item.unique_id and item.domain == "sensor"
+    )
+
+
+async def test_air_kinds_first_seen_after_setup_get_entities(
+    hass: HomeAssistant, loaded_entry
+) -> None:
+    """A kind that first arrives on a later poll gets its entity without a restart."""
+    coordinator = loaded_entry.runtime_data
+    assert _air_unique_ids(hass, loaded_entry.entry_id) == ["AIRONE001_air_co2"]
+
+    # A poll replaces the device object, so the late kind arrives on a new one.
+    rebuilt = make_airone()
+    rebuilt.set_air_sensors(
+        [{"type": "co2", "value": "610"}, {"type": "humidity", "value": "51"}]
+    )
+    coordinator.airone = {"AIRONE001": rebuilt}
+    coordinator.async_update_listeners()
+    await hass.async_block_till_done()
+
+    both = ["AIRONE001_air_co2", "AIRONE001_air_humidity"]
+    assert _air_unique_ids(hass, loaded_entry.entry_id) == both
+    late = hass.states.get(
+        entity_id_for_unique_id(hass, "sensor", "AIRONE001_air_humidity")
+    )
+    assert late is not None
+    assert late.state == "51.0"
+
+    with patch(
+        "custom_components.navien_smarthome.sensor.AironeAirSensor"
+    ) as build:
+        coordinator.async_update_listeners()
+        await hass.async_block_till_done()
+    build.assert_not_called()
+
+
+async def test_late_air_kind_attaches_to_a_monitor_fitted_after_setup(
+    hass: HomeAssistant, loaded_entry
+) -> None:
+    """The late entity uses the card a restart would choose: the monitor's."""
+    coordinator = loaded_entry.runtime_data
+    airone = coordinator.airone["AIRONE001"]
+    airone.air_monitors = ({"deviceId": "MONITOR001", "modelCode": "35"},)
+    airone.set_air_sensors([{"type": "radon", "value": "20"}])
+    coordinator.async_update_listeners()
+    await hass.async_block_till_done()
+
+    assert _air_unique_ids(hass, loaded_entry.entry_id) == [
+        "AIRONE001_air_co2",
+        "MONITOR001_air_radon",
+    ]
+
+
+async def test_airone_registered_after_setup_waits_for_a_reload(
+    hass: HomeAssistant, loaded_entry
+) -> None:
+    """A device absent at setup has no parent device yet, so nothing is added for it."""
+    coordinator = loaded_entry.runtime_data
+    newcomer = make_airone()
+    newcomer.device_id = "AIRONE002"
+    newcomer.air_monitors = ({"deviceId": "MONITOR002", "modelCode": "35"},)
+    coordinator.airone["AIRONE002"] = newcomer
+    coordinator.async_update_listeners()
+    await hass.async_block_till_done()
+    del coordinator.airone["AIRONE002"]
+
+    assert _air_unique_ids(hass, loaded_entry.entry_id) == ["AIRONE001_air_co2"]

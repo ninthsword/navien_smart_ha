@@ -186,6 +186,90 @@ async def test_diagnostics_redacts_mqtt_shapes_without_key_names(
         assert exported[key] == raw["diagnosticText"][key]
 
 
+async def test_diagnostics_redacts_unknown_device_ids_by_shape(
+    hass: HomeAssistant, loaded_entry
+) -> None:
+    """An identifier under a key nobody listed is redacted; ordinary values are not."""
+    coordinator = loaded_entry.runtime_data
+    ordinary = {
+        "epoch": "1787210786000",
+        "minute": "202612220635",
+        "schedule": "000001110000000000000000",
+        "long_digits": "1234567890123456",
+        "letters": "ABCDEFABCDEF",
+        "too_long": "0A1B2C3D4E5F6",
+        "inside_word": "x0A1B2C3D4E5F",
+        "time": "12:34:56",
+        "emptySerial": "",
+        "noSerial": None,
+    }
+    coordinator.raw_devices = [
+        {
+            "serviceCode": 100,
+            "diagnosticText": {
+                "roomUnit": "0a1b2c3d4e5f",
+                "room": "id 0A1B2C3D4E5F6071 ok",
+                "topic": "cmd/20/roomcon-0A1B2C3D4E5F/status",
+                "underscored": "0A1B2C3D4E5F_left",
+                "colon": "at 0A:1B:2C:3D:4E:5F now",
+                "hyphen": "00-11-22-33-44-55",
+                "roomconSerialNumber": "SN-12345678",
+                "note": "unit SN-12345678 fitted",
+                "serial_no": 12345,
+                "subMacAddress": ["001122334455"],
+                **ordinary,
+            },
+        }
+    ]
+
+    result = await async_get_config_entry_diagnostics(hass, loaded_entry)
+    exported = result["supported_devices"][0]["diagnosticText"]
+
+    assert exported == {
+        "roomUnit": "**REDACTED**",
+        "room": "id **REDACTED** ok",
+        "topic": "cmd/20/roomcon-**REDACTED**/status",
+        "underscored": "**REDACTED**_left",
+        "colon": "at **REDACTED** now",
+        "hyphen": "**REDACTED**",
+        "roomconSerialNumber": "**REDACTED**",
+        "note": "unit **REDACTED** fitted",
+        "serial_no": "**REDACTED**",
+        "subMacAddress": "**REDACTED**",
+        **ordinary,
+    }
+
+
+async def test_diagnostics_redacts_mixed_case_mac_keys(
+    hass: HomeAssistant, loaded_entry
+) -> None:
+    """Numeric MACs need key-based masking even when copied into other text."""
+    loaded_entry.runtime_data.raw_devices = [
+        {
+            "serviceCode": 100,
+            "diagnosticText": {
+                "MAC": "111122223333",
+                "Mac": "444455556666",
+                "mac": "777788889999",
+                "note": "ids 111122223333 / 444455556666 / 777788889999",
+                "machine": "123456789012",
+                "date": "202612290930",
+            },
+        }
+    ]
+
+    result = await async_get_config_entry_diagnostics(hass, loaded_entry)
+
+    assert result["supported_devices"][0]["diagnosticText"] == {
+        "MAC": "**REDACTED**",
+        "Mac": "**REDACTED**",
+        "mac": "**REDACTED**",
+        "note": "ids **REDACTED** / **REDACTED** / **REDACTED**",
+        "machine": "123456789012",
+        "date": "202612290930",
+    }
+
+
 async def test_diagnostics_redacts_client_id_overlapping_collected_uuid(
     hass: HomeAssistant, loaded_entry
 ) -> None:

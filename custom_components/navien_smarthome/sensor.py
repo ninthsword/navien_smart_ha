@@ -87,18 +87,6 @@ async def async_setup_entry(
         if not airone.is_v2_generation:
             for key, label, table in LEGACY_EXTRA_FIELDS.values():
                 entities.append(AironeLegacySensor(coordinator, airone, key, label, table))
-        # Air-quality entities are created only for items the server actually sent values
-        # for. The list is never fixed in advance.
-        #
-        # With an air monitor registered, they attach to **its** device card. The app treats
-        # it as a separate accessory too, and piling everything onto the main card makes the
-        # list long and hard to read.
-        monitor = airone.air_monitors[0] if airone.air_monitors else None
-        for kind in airone.entity_sensor_kinds:
-            if monitor is not None:
-                entities.append(AironeMonitorSensor(coordinator, airone, monitor, kind))
-            else:
-                entities.append(AironeAirSensor(coordinator, airone, kind))
         # The count comes from metadata. The remaining life comes from state, but the
         # entities are created before MQTT connects, so counting from state produces none.
         entities.extend(
@@ -153,7 +141,56 @@ async def async_setup_entry(
             entry, coordinator, async_add_entities, boiler_declared_sensors
         )
     )
+    entities.extend(_airone_air_sensors(entry, coordinator, async_add_entities))
     async_add_entities(entities)
+
+
+def _airone_air_sensors(
+    entry: NavienSmartConfigEntry,
+    coordinator: NavienSmartCoordinator,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> list[SensorEntity]:
+    """Return the air-quality entities for the kinds known now, and add later kinds as they
+    arrive.
+
+    They are created only for items the server actually sent values for. The list is never
+    fixed in advance.
+
+    The first `/air-sensor` answer can be empty, or the device offline, and an air monitor can
+    be fitted later. Without the listener such a kind had no entity until the next reload.
+
+    Only devices present at setup are followed: the others have no parent device registered
+    and none of their other entities, so they wait for a reload as a whole.
+    """
+    added: dict[str, set[str]] = {device_id: set() for device_id in coordinator.airone}
+
+    def _fresh() -> list[SensorEntity]:
+        fresh: list[SensorEntity] = []
+        for device_id, kinds in added.items():
+            airone = coordinator.airone.get(device_id)
+            if airone is None:
+                continue
+            # With an air monitor registered, they attach to **its** device card. The app
+            # treats it as a separate accessory too, and piling everything onto the main card
+            # makes the list long and hard to read.
+            monitor = airone.air_monitors[0] if airone.air_monitors else None
+            for kind in airone.entity_sensor_kinds:
+                if kind in kinds:
+                    continue
+                kinds.add(kind)
+                if monitor is not None:
+                    fresh.append(AironeMonitorSensor(coordinator, airone, monitor, kind))
+                else:
+                    fresh.append(AironeAirSensor(coordinator, airone, kind))
+        return fresh
+
+    @callback
+    def _add_late() -> None:
+        if fresh := _fresh():
+            async_add_entities(fresh)
+
+    entry.async_on_unload(coordinator.async_add_listener(_add_late))
+    return _fresh()
 
 
 # Preserve the HA MRO mixing cached descriptors and dynamic properties.
