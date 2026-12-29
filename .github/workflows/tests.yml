@@ -233,7 +233,7 @@ jobs:
           devtools/pyright/node_modules/.bin/pyright --project pyrightconfig.json --pythonpath .venv-ha2026.11/bin/python devtools/ha2026_11_smoke.py devtools/test_ha2026_11_smoke.py
 
   home-assistant-2026-12:
-    name: Home Assistant 2026.12.2 compatibility
+    name: Home Assistant 2026.12.4 compatibility
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -255,7 +255,7 @@ jobs:
           npm ci --prefix devtools/pyright --ignore-scripts --no-audit --no-fund
       - name: Check installed core and official pytest-homeassistant versions
         run: |
-          .venv-ha2026.12/bin/python -B -c 'from importlib.metadata import version; assert version("homeassistant") == "2026.12.2"; assert version("pytest-homeassistant") == "2026.12.2"'
+          .venv-ha2026.12/bin/python -B -c 'from importlib.metadata import version; assert version("homeassistant") == "2026.12.4"; assert version("pytest-homeassistant") == "2026.12.4"'
       - name: Check compatibility types
         run: |
           devtools/pyright/node_modules/.bin/pyright --project pyrightconfig.json --pythonpath .venv-ha2026.12/bin/python
