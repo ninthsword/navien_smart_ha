@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.26.20 — 2026-12-30
+
+- Bluetooth mat: include privacy-safe connection and reconnect metrics in diagnostics
+  (`connect_attempts`, `authenticated_sessions`, `unexpected_disconnects`,
+  `silence_timeouts`, `immediate_retries`, `connect_failures`, `last_disconnect_reason`,
+  `last_disconnect_seconds_ago`, `connected_seconds`, and `last_reconnect_seconds`),
+  without changing reconnect or backoff behavior.
+- Boiler: send the once-per-run late `status/start` request when a REST poll sees an
+  initially offline boiler come online, instead of waiting for an extra MQTT status frame,
+  and guard `gas_month_start` against out-of-range year/month values.
+- Airone: track and expose `offline_polls` in diagnostics across poll rebuilds.
+
 ## v0.26.19 — 2026-12-29
 
 - Airone: add newly reported air-quality sensors without reloading the integration.
