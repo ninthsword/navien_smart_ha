@@ -60,7 +60,8 @@ async def async_setup_entry(
 
     for airone in coordinator.airone.values():
         entities.append(AironeErrorProblem(coordinator, airone))
-        if airone.wants_air_sensors:
+        # With a separate monitor the alert also has to be there when the monitor shows up late.
+        if airone.wants_air_sensors or airone.device_id in coordinator.separate_air_monitors:
             entities.append(AironeAirDataMissing(coordinator, airone))
 
     for boiler in coordinator.boilers.values():
@@ -132,6 +133,9 @@ class AironeAirDataMissing(AironeEntity, BinarySensorEntity):  # pyright: ignore
     The device never claims "this sensor is absent" — all we have is the observation that
     **we used to receive it and now do not**. So this reports missing data rather than a
     device fault.
+
+    On a device with a separate air monitor (the option) it judges the latest reply alone, so
+    it turns on as soon as the monitor is disconnected.
     """
 
     _attr_name = "공기질 자료 끊김"
@@ -142,32 +146,43 @@ class AironeAirDataMissing(AironeEntity, BinarySensorEntity):  # pyright: ignore
     def __init__(self, coordinator: NavienSmartCoordinator, device: AironeDevice) -> None:
         super().__init__(coordinator, device)
         self._attr_unique_id = f"{device.device_id}_air_data_missing"
+        self._separate_monitor = device.device_id in coordinator.separate_air_monitors
+
+    def _arriving(self, device: AironeDevice) -> tuple[str, ...]:
+        return device.latest_sensor_kinds if self._separate_monitor else device.sensor_kinds
 
     def _missing(self) -> list[str] | None:
         device = self.device
         if device is None or not device.known_sensor_kinds:
             return None
-        return [
-            kind for kind in device.known_sensor_kinds if kind not in device.sensor_kinds
-        ]
+        if self._separate_monitor and device.air_monitor_connected is None:
+            return None
+        arriving = self._arriving(device)
+        return [kind for kind in device.known_sensor_kinds if kind not in arriving]
 
     @property
     # HA declares a cached descriptor; retain dynamic property semantics.
     def is_on(self) -> bool | None:  # pyright: ignore[reportIncompatibleVariableOverride]
+        device = self.device
         missing = self._missing()
-        return None if missing is None else bool(missing)
+        if device is None or missing is None:
+            return None
+        if self._separate_monitor and device.air_monitor_connected is False:
+            return True
+        return bool(missing)
 
     @property
     # HA declares a cached descriptor; retain dynamic property semantics.
     def extra_state_attributes(self) -> dict[str, Any] | None:  # pyright: ignore[reportIncompatibleVariableOverride]
         device = self.device
-        missing = self._missing()
-        if device is None or missing is None:
+        if device is None or not device.known_sensor_kinds:
             return None
-        attrs: dict[str, Any] = {
-            "빠진 항목": [AIRONE_SENSOR_KINDS[k][0] for k in missing],
-            "받고 있는 항목": [AIRONE_SENSOR_KINDS[k][0] for k in device.sensor_kinds],
-        }
+        attrs: dict[str, Any] = {}
+        if (missing := self._missing()) is not None:
+            attrs["빠진 항목"] = [AIRONE_SENSOR_KINDS[k][0] for k in missing]
+            attrs["받고 있는 항목"] = [
+                AIRONE_SENSOR_KINDS[k][0] for k in self._arriving(device)
+            ]
         # A value that froze and a value that stopped arriving are different things. Show both.
         if (age := device.air_sensor_age) is not None:
             attrs["마지막으로 값이 바뀐 뒤(초)"] = age

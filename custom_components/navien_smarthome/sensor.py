@@ -35,6 +35,7 @@ from .boiler import (
     BoilerDevice,
 )
 from .const import (
+    AIRONE_CONTROLLER_KINDS,
     AIRONE_INFERRED_UNITS,
     AIRONE_SENSOR_KINDS,
     DOMAIN,
@@ -66,6 +67,13 @@ async def async_setup_entry(
     retired_unique_ids = {
         f"{boiler.device_id}_daily_gas_usage" for boiler in coordinator.boilers.values()
     }
+    # The controller sensors exist only while 별도 공기질측정기 사용 is on for the device.
+    retired_unique_ids.update(
+        f"{device_id}_controller_{kind}"
+        for device_id in coordinator.airone
+        if device_id not in coordinator.separate_air_monitors
+        for kind in AIRONE_CONTROLLER_KINDS
+    )
     for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
         if (
             entity.domain == "sensor"
@@ -93,6 +101,11 @@ async def async_setup_entry(
             AironeFilterSensor(coordinator, airone, index)
             for index in range(len(airone.filter_types))
         )
+        if airone.device_id in coordinator.separate_air_monitors:
+            entities.extend(
+                AironeControllerSensor(coordinator, airone, kind)
+                for kind in AIRONE_CONTROLLER_KINDS
+            )
 
     for boiler in coordinator.boilers.values():
         entities.append(BoilerOperatingStateSensor(coordinator, boiler))
@@ -817,21 +830,32 @@ class AironeErrorSensor(AironeEntity, SensorEntity):  # pyright: ignore[reportIn
 
 
 class _AirSensorMixin:
-    """One air-quality item, identical whether it attaches to the main unit or the air monitor."""
+    """One air-quality item, identical whether it attaches to the main unit or the air monitor.
+
+    On a device with a separate air monitor (`_separate_monitor`, from the options) it shows the
+    monitor's values only: the latest reply alone, and nothing while the monitor is disconnected.
+    """
 
     _kind: str
     _numeric: bool
+    _separate_monitor: bool
     device: AironeDevice | None
     _attr_unique_id: str | None
     _attr_name: str | None
     _attr_native_unit_of_measurement: str | None
     _attr_state_class: SensorStateClass | None
 
-    def _setup_air(self, device: AironeDevice, kind: str, unique_prefix: str) -> None:
+    def _setup_air(
+        self, device: AironeDevice, kind: str, unique_prefix: str, separate_monitor: bool
+    ) -> None:
         self._kind = kind
+        self._separate_monitor = separate_monitor
         self._attr_unique_id = f"{unique_prefix}_air_{kind}"
         label, unit, device_class = AIRONE_SENSOR_KINDS[kind]
         self._attr_name = label
+        if separate_monitor and kind in AIRONE_CONTROLLER_KINDS:
+            # The controller has its own sensor of this kind (`AironeControllerSensor`).
+            self._attr_name = f"공기질측정기 {label}"
 
         # Whether it is numeric is decided **from the first value**. Deciding from the kind
         # alone gets it wrong: the app displays tvoc, radon and the overall index as grades,
@@ -842,8 +866,9 @@ class _AirSensorMixin:
         # and the entity created anyway, but settling on "string" here would freeze it without
         # a unit or a device_class once the value returns — worse than a gap in history. All
         # nine kinds confirmed on real devices arrived as numbers, so numeric is assumed.
+        # With a separate monitor a reply without a value is expected, so it is always numeric.
         raw = device.air_sensors.get(kind)
-        self._numeric = (
+        self._numeric = separate_monitor or (
             as_number((raw or {}).get("value")) is not None if raw else True
         )
         if self._numeric:
@@ -856,11 +881,21 @@ class _AirSensorMixin:
                 self._attr_device_class = SensorDeviceClass(device_class)
 
     @property
+    def _monitor_disconnected(self) -> bool:
+        device = self.device
+        return (
+            self._separate_monitor
+            and device is not None
+            and device.air_monitor_connected is False
+        )
+
+    @property
     def _raw(self) -> dict[str, Any] | None:
         device = self.device
         if device is None:
             return None
-        raw = device.air_sensors.get(self._kind)
+        table = device.latest_air_sensors if self._separate_monitor else device.air_sensors
+        raw = table.get(self._kind)
         return raw if isinstance(raw, dict) else None
 
     @property
@@ -903,7 +938,14 @@ class AironeAirSensor(  # type: ignore[misc]  # HA entity bases share typed clas
         kind: str,
     ) -> None:
         super().__init__(coordinator, device)
-        self._setup_air(device, kind, device.device_id)
+        self._setup_air(
+            device, kind, device.device_id, device.device_id in coordinator.separate_air_monitors
+        )
+
+    @property
+    # HA declares a cached descriptor; retain dynamic property semantics.
+    def available(self) -> bool:  # pyright: ignore[reportIncompatibleVariableOverride]
+        return super().available and not self._monitor_disconnected
 
 
 class AironeMonitorSensor(  # type: ignore[misc]  # HA entity bases share typed class attributes.
@@ -919,7 +961,44 @@ class AironeMonitorSensor(  # type: ignore[misc]  # HA entity bases share typed 
         kind: str,
     ) -> None:
         super().__init__(coordinator, device, monitor)
-        self._setup_air(device, kind, self._monitor_id)
+        self._setup_air(
+            device, kind, self._monitor_id, device.device_id in coordinator.separate_air_monitors
+        )
+
+    @property
+    # HA declares a cached descriptor; retain dynamic property semantics.
+    def available(self) -> bool:  # pyright: ignore[reportIncompatibleVariableOverride]
+        return super().available and not self._monitor_disconnected
+
+
+# Preserve the HA MRO mixing cached descriptors and dynamic properties.
+class AironeControllerSensor(AironeEntity, SensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
+    """The room controller's own temperature or humidity, beside a separate air monitor.
+
+    The server sends it only while the monitor is disconnected, so it is unknown otherwise.
+    """
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(
+        self, coordinator: NavienSmartCoordinator, device: AironeDevice, kind: str
+    ) -> None:
+        super().__init__(coordinator, device)
+        label, unit, device_class = AIRONE_SENSOR_KINDS[kind]
+        self._kind = kind
+        self._attr_unique_id = f"{device.device_id}_controller_{kind}"
+        self._attr_name = f"제어기 {label}"
+        self._attr_native_unit_of_measurement = unit
+        if device_class is not None:
+            self._attr_device_class = SensorDeviceClass(device_class)
+
+    @property
+    # HA declares a cached descriptor; retain dynamic property semantics.
+    def native_value(self) -> float | None:  # pyright: ignore[reportIncompatibleVariableOverride]
+        device = self.device
+        if device is None or device.air_monitor_connected is not False:
+            return None
+        return as_number(device.latest_air_sensors.get(self._kind, {}).get("value"))
 
 
 # Preserve the HA MRO mixing cached descriptors and dynamic properties.
