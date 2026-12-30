@@ -288,4 +288,30 @@ r.ok(
 )
 
 
+r.section("the latest reply alone says whether the air monitor is connected (2026-11-18)")
+
+link = make_airone(filters=[])
+r.ok(link.air_monitor_connected is None, "unknown before any reply")
+link.set_air_sensors([])
+link.set_air_sensors([{"type": "mystery", "value": "1"}])
+r.ok(link.air_monitor_connected is None, "empty and unrecognised replies judge nothing")
+
+link.set_air_sensors(_airs(["temperature", "CarbonDioxide"]))
+r.ok(link.air_monitor_connected is True, "another known kind, under any name, is the monitor's")
+for only in (["temperature"], ["humidity"], ["temperature", "humidity", "mystery"]):
+    link.set_air_sensors(_airs(["pm10"]))
+    link.set_air_sensors(_airs(only))
+    r.ok(link.air_monitor_connected is False, f"{only} comes from the controller")
+r.ok(link.latest_sensor_kinds == ("temperature", "humidity"), "only the latest reply's kinds")
+r.ok("co2" in link.sensor_kinds, "the merged table is kept beside it")
+
+rebuilt = _carry_over(link)
+rebuilt.set_air_sensors([])
+r.ok(rebuilt.air_monitor_connected is False, "the link survives a poll rebuild")
+r.ok(
+    rebuilt.latest_sensor_kinds == ("temperature", "humidity"),
+    "so does the latest reply",
+)
+
+
 sys.exit(r.finish())

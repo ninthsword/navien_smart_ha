@@ -112,9 +112,12 @@ async def test_options_form_offered_and_prefilled(
 
     assert result.get("type") is FlowResultType.FORM
     assert result.get("step_id") == "init"
-    field = form_field(result)
+    # The entry holds an Airone, so 별도 공기질측정기 사용 follows (2026-12-30).
+    schema: Any = result.get("data_schema")
+    field, monitors = schema.schema
     assert str(field) == CONF_HEATING_ENTITIES
     assert field.description == {"suggested_value": [ROOM_A]}
+    assert str(monitors) == "separate_air_monitors"
 
 
 @pytest.mark.parametrize(

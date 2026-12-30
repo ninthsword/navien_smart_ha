@@ -189,7 +189,11 @@ async def async_get_config_entry_diagnostics(
         # Airone is unverified on a real device. The parsed result goes in as-is, to serve as
         # evidence in a report.
         "airone_entities": [
-            _airone_view(device, device.device_id in coordinator.restored_devices)
+            _airone_view(
+                device,
+                device.device_id in coordinator.restored_devices,
+                device.device_id in coordinator.separate_air_monitors,
+            )
             for device in coordinator.airone.values()
         ],
         "boiler_entities": [
@@ -453,7 +457,9 @@ def _boiler_view(device: Any) -> dict[str, Any]:
     }
 
 
-def _airone_view(device: Any, restored: bool = False) -> dict[str, Any]:
+def _airone_view(
+    device: Any, restored: bool = False, separate_monitor: bool = False
+) -> dict[str, Any]:
     """How Airone was parsed.
 
     **This area is unverified on a real device, which makes this table the heart of a
@@ -528,6 +534,13 @@ def _airone_view(device: Any, restored: bool = False) -> dict[str, Any]:
         "air_sensor_kinds_missing": [
             kind for kind in device.known_sensor_kinds if kind not in device.sensor_kinds
         ],
+        # Whether 별도 공기질측정기 사용 is on for this device, and what the latest reply alone
+        # says about the monitor. Without the option the link state is only a reading.
+        "separate_air_monitor": separate_monitor,
+        "air_monitor_link": {None: "unknown", True: "connected", False: "disconnected"}[
+            device.air_monitor_connected
+        ],
+        "air_sensor_kinds_latest": list(device.latest_sensor_kinds),
         # **Values that resolve "the app disagrees with HA".** Air quality is re-read over
         # REST every five minutes, and since an empty response stopped clearing values, a
         # stalled refresh leaves the old numbers on screen. The three fields below separate "the

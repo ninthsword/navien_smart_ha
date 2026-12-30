@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.26.21 — 2026-12-30
+
+- Airone: new option 별도 공기질측정기 사용 (통합구성요소 → 구성), chosen per ventilation unit and off
+  by default, for a unit whose air-quality monitor is a separate device. With the monitor off, the
+  server sends the room controller's temperature and humidity in the monitor's place, and the
+  other items used to keep their last value. On a chosen unit:
+  - the air-quality sensors show only the monitor's values: unavailable while the monitor is
+    disconnected, unknown when it sent no value. 온도 and 습도 are named 공기질측정기 온도 and
+    공기질측정기 습도; entity ids and history stay.
+  - new sensors 제어기 온도 and 제어기 습도 show the controller's values while the monitor is
+    disconnected and are unknown while it is connected, when the server does not send them.
+  - 공기질 자료 끊김 turns on at the first reading after the monitor is disconnected, without a
+    restart.
+  Units that are not chosen are unchanged.
+
 ## v0.26.20 — 2026-12-30
 
 - Bluetooth mat: include privacy-safe connection and reconnect metrics in diagnostics

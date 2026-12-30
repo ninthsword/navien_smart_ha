@@ -13,6 +13,7 @@ from typing import Any, Literal
 import voluptuous as vol
 from homeassistant.config_entries import (
     ConfigEntry,
+    ConfigEntryState,
     ConfigFlow,
     ConfigFlowResult,
     OptionsFlow,
@@ -29,6 +30,7 @@ from homeassistant.helpers.selector import (
     SelectSelectorMode,
 )
 
+from .airone import separate_monitor_ids
 from .api import NavienSmartApi, NavienSmartAuthError, NavienSmartError
 from .ble_mat import CONF_MAT_MODEL, MAT_MODELS, is_mat_entry, transport
 from .ble_mat.connection import (
@@ -39,7 +41,13 @@ from .ble_mat.connection import (
     async_register_mat,
 )
 from .ble_mat.programs import CONF_CUSTOM_PROGRAMS, CustomProgram, read_program
-from .const import CONF_HEATING_ENTITIES, CONF_HOME_SEQ, DOMAIN
+from .const import (
+    CONF_HEATING_ENTITIES,
+    CONF_HOME_SEQ,
+    CONF_SEPARATE_AIR_MONITORS,
+    DOMAIN,
+)
+from .coordinator import NavienSmartCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -271,42 +279,80 @@ class NavienSmartConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class NavienSmartOptionsFlow(OptionsFlow):
-    """Select cloud heating entities or configure a mat's name and custom programs."""
+    """Select cloud heating entities and separate air monitors, or configure a mat's name and
+    custom programs.
+    """
 
     def __init__(self) -> None:
         super().__init__()
+        # The Airones the open form offers, by device id.
+        self._airones: dict[str, str] = {}
         self._program_number = "1"
         self._program: CustomProgram = {"left": [], "right": []}
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Store the selection; the entry's update listener then reloads it.
+        """Store the selections; the entry's update listener then reloads it.
 
-        The stored list is a suggested value, not a default: voluptuous fills a default in
+        The stored lists are suggested values, not defaults: voluptuous fills a default in
         when the field is omitted, and an omitted field has to clear the selection.
+
+        The Airones are known only while the entry is loaded. A stored one the form did not
+        offer stays stored.
         """
         if is_mat_entry(self.config_entry):
             return await self.async_step_mat_menu(user_input)
         if user_input is not None:
-            return self.async_create_entry(
-                data={CONF_HEATING_ENTITIES: user_input.get(CONF_HEATING_ENTITIES, [])}
-            )
+            options = dict(self.config_entry.options)
+            options[CONF_HEATING_ENTITIES] = user_input.get(CONF_HEATING_ENTITIES, [])
+            if self._airones:
+                chosen = user_input.get(CONF_SEPARATE_AIR_MONITORS, [])
+                previous = separate_monitor_ids(options)
+                # The stored order is kept, so an unchanged choice stays equal and does not reload.
+                monitors = [
+                    item for item in previous if item in chosen or item not in self._airones
+                ]
+                monitors.extend(item for item in chosen if item not in previous)
+                if monitors or CONF_SEPARATE_AIR_MONITORS in options:
+                    options[CONF_SEPARATE_AIR_MONITORS] = monitors
+            return self.async_create_entry(data=options)
         stored = self.config_entry.options.get(CONF_HEATING_ENTITIES, [])
-        return self.async_show_form(
-            step_id="init",
-            data_schema=_form_schema(
-                vol.Schema(
-                    {
-                        vol.Optional(
-                            CONF_HEATING_ENTITIES,
-                            description={"suggested_value": stored},
-                        ): EntitySelector(
-                            EntitySelectorConfig(domain="climate", multiple=True)
-                        )
-                    }
+        fields: dict[Any, Any] = {
+            vol.Optional(
+                CONF_HEATING_ENTITIES,
+                description={"suggested_value": stored},
+            ): EntitySelector(EntitySelectorConfig(domain="climate", multiple=True))
+        }
+        if self.config_entry.state is ConfigEntryState.LOADED:
+            coordinator: NavienSmartCoordinator = self.config_entry.runtime_data
+            self._airones = {
+                device.device_id: f"{device.nickname} ({device.model_name})"
+                for device in coordinator.airone.values()
+            }
+        if self._airones:
+            selected = [
+                item
+                for item in separate_monitor_ids(self.config_entry.options)
+                if item in self._airones
+            ]
+            fields[
+                vol.Optional(
+                    CONF_SEPARATE_AIR_MONITORS,
+                    description={"suggested_value": selected},
                 )
-            ),
+            ] = SelectSelector(
+                SelectSelectorConfig(
+                    options=[
+                        SelectOptionDict(value=device_id, label=label)
+                        for device_id, label in self._airones.items()
+                    ],
+                    multiple=True,
+                    mode=SelectSelectorMode.LIST,
+                )
+            )
+        return self.async_show_form(
+            step_id="init", data_schema=_form_schema(vol.Schema(fields))
         )
 
     async def async_step_mat_menu(

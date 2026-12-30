@@ -542,6 +542,10 @@ AIRONE_SENSOR_KINDS: Final = {
     "total": ("통합공기질", None, None),
 }
 
+# The kinds the room controller measures by itself. With a separate air monitor switched off the
+# server sends these two alone, and they are then the controller's (live check, 2026-11-18).
+AIRONE_CONTROLLER_KINDS: Final = ("temperature", "humidity")
+
 # Items whose unit was a judgement call rather than something extracted from the app. A
 # report showing one is wrong is what corrects it. They are listed in diagnostics so it is
 # visible from outside which units rest on no direct evidence.
@@ -720,6 +724,8 @@ def level_label(level: int) -> str:
 
 CONF_HOME_SEQ: Final = "home_seq"
 CONF_HEATING_ENTITIES: Final = "heating_entities"
+# The ids of the Airones whose air monitor is a separate device (별도 공기질측정기 사용).
+CONF_SEPARATE_AIR_MONITORS: Final = "separate_air_monitors"
 
 # For the initial sync after a reconnect. State arrives by MQTT push, so there is no reason
 # to poll frequently.

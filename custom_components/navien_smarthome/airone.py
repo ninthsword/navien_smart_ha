@@ -18,12 +18,13 @@ from __future__ import annotations
 import logging
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Final
 
 from .const import (
     AIRONE_AUTO_DRY_TYPE,
+    AIRONE_CONTROLLER_KINDS,
     AIRONE_HUMIDITY_REPORT_TYPE,
     AIRONE_HUMIDITY_TYPE,
     AIRONE_LEVEL_NAMES,
@@ -45,6 +46,7 @@ from .const import (
     AIRONE_SENSOR_KINDS,
     AIRONE_V2_MIN_MODEL_CODE,
     AIRONE_WIND_NAMES,
+    CONF_SEPARATE_AIR_MONITORS,
     LEGACY_BYPASS_MODEL_PREFIXES,
     LEGACY_DEFAULT_AIR_VOLUMES,
     LEGACY_MODE_DID,
@@ -173,6 +175,14 @@ def as_number(value: Any) -> float | None:
         return float(value)
     except (TypeError, ValueError):
         return None
+
+
+def separate_monitor_ids(options: Mapping[str, Any]) -> list[str]:
+    """The Airones switched on under 별도 공기질측정기 사용; anything but a list means none."""
+    stored = options.get(CONF_SEPARATE_AIR_MONITORS)
+    if not isinstance(stored, list):
+        return []
+    return [device_id for device_id in stored if isinstance(device_id, str)]
 
 
 def text_or_none(value: Any) -> str | None:
@@ -374,6 +384,9 @@ class AironeDevice:
     raw: dict[str, Any] = field(repr=False, default_factory=dict)
     reported: dict[str, Any] = field(repr=False, default_factory=dict)
     air_sensors: dict[str, dict[str, Any]] = field(repr=False, default_factory=dict)
+    # The latest reply that held a known kind, alone. The merged table above cannot say whether
+    # a separate air monitor is still connected. Memory only, never stored.
+    latest_air_sensors: dict[str, dict[str, Any]] = field(repr=False, default_factory=dict)
     # Outside dehumidify mode the device stops reporting humidity. Re-entering dehumidify
     # without sending this value back makes **the device fall back to its own minimum** —
     # confirmed by a user report (set it, round-trip the mode, and it resets to 40%).
@@ -1091,6 +1104,7 @@ class AironeDevice:
             _LOGGER.debug("공기질 응답이 비어 있어 앞서 받은 값을 유지합니다")
             return unknown
 
+        self.latest_air_sensors = table
         merged = dict(self.air_sensors)
         merged.update(table)
         changed = merged != self.air_sensors
@@ -1105,6 +1119,22 @@ class AironeDevice:
             # the server may be repeating a stale value — counted, and left to be judged.
             self.air_sensor_unchanged += 1
         return unknown
+
+    @property
+    def latest_sensor_kinds(self) -> tuple[str, ...]:
+        """The kinds in the latest reply alone, in table order."""
+        return tuple(k for k in AIRONE_SENSOR_KINDS if k in self.latest_air_sensors)
+
+    @property
+    def air_monitor_connected(self) -> bool | None:
+        """Whether a separate air monitor is connected; None before any usable reply.
+
+        Only meaningful for a device whose monitor is separate: with it off, the server sends
+        the room controller's temperature and humidity and nothing else.
+        """
+        if not self.latest_air_sensors:
+            return None
+        return any(k not in AIRONE_CONTROLLER_KINDS for k in self.latest_air_sensors)
 
     def remember_sensor_kinds(self, kinds: Any) -> None:
         """Add to the kinds ever seen — known kinds only, kept in table order."""
