@@ -541,6 +541,7 @@ def _airone_view(device: Any, restored: bool = False) -> dict[str, Any]:
         ),
         "air_sensor_changed_seconds_ago": device.air_sensor_age,
         "air_sensor_empty_responses": device.air_sensor_empty,
+        "offline_polls": device.offline_polls,
         "air_sensor_read_errors": device.air_sensor_errors,
         "air_sensor_unchanged_reads": device.air_sensor_unchanged,
         # Items whose unit was a judgement call because the app never revealed one. A report

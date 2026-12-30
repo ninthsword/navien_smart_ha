@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+import pytest
 from homeassistant.components.recorder.statistics import (
     StatisticsRow,
     statistics_during_period,
@@ -246,3 +247,57 @@ async def test_a_month_stored_only_as_its_total_follows_a_corrected_total(
         (date(2026, 9, 1), 12.0, 12.0),
         (date(2026, 11, 1), 3.0, 15.0),
     ]
+
+
+@pytest.mark.parametrize("first_total", [0, 30, None])
+async def test_january_first_rollover_preserves_year_and_daily_sums(
+    hass: HomeAssistant, first_total: int | None
+) -> None:
+    """January drops 2025 and replaces November's daily data with a monthly total."""
+    boiler = make_boiler()
+    stat_id = statistic_id(boiler, "total")
+    months = [gas_row(2026, 10, 0, 40), gas_row(2026, 11, 0, 30), gas_row(2026, 12, 0, 90)]
+    december = [gas_row(2026, 12, 1, 50), gas_row(2026, 12, 31, 40)]
+    history = [
+        (date(2025, 12, 1), 10.0, 10.0),
+        (date(2026, 10, 1), 4.0, 14.0),
+        (date(2026, 11, 1), 1.0, 15.0),
+        (date(2026, 11, 2), 2.0, 17.0),
+        (date(2026, 12, 1), 5.0, 22.0),
+        (date(2026, 12, 31), 4.0, 26.0),
+    ]
+    boiler.apply_status(
+        {
+            "__gas_meter__": {
+                "gasMeterLastYear": [gas_row(2025, 12, 0, 100)],
+                "gasMeterThisYear": months,
+                "gasMeterLastMonth": [gas_row(2026, 11, 1, 10), gas_row(2026, 11, 2, 20)],
+                "gasMeterThisMonth": december,
+            }
+        },
+        now=100.0,
+    )
+    await async_import_gas_statistics(hass, boiler)
+    await async_recorder_block_till_done(hass)
+    first, last = date(2025, 12, 1), date(2027, 1, 1)
+    assert await read_rows_between(hass, stat_id, first, last) == history
+
+    for index, total in enumerate([None, 30] if first_total is None else [first_total]):
+        daily = gas_row(2027, 1, 1, total or 0)
+        boiler.apply_status(
+            {
+                "__gas_meter__": {
+                    "gasMeterLastYear": months,
+                    "gasMeterThisYear": [gas_row(2027, 1, 0, total or 0)],
+                    "gasMeterLastMonth": december,
+                    "gasMeterThisMonth": [{**daily, "gasMeter": total}],
+                }
+            },
+            now=200.0 + index,
+        )
+        await async_import_gas_statistics(hass, boiler)
+        await async_recorder_block_till_done(hass)
+        usage = (total or 0) / 10
+        assert await read_rows_between(hass, stat_id, first, last) == [
+            *history, (last, usage, 26.0 + usage)
+        ]

@@ -358,6 +358,13 @@ class NavienSmartCoordinator(DataUpdateCoordinator[dict[str, NavienDevice]]):
         self.airone = airone
         self.boilers = boilers
         for boiler in boilers.values():
+            if (
+                not boiler.feature
+                and boiler.connected
+                and self.mqtt_connected
+                and boiler.device_id in self._boiler_start_skipped
+            ):
+                self._async_send_late_boiler_start(boiler)
             self._async_start_late_boiler_gas(boiler)
         self._tune_interval()
         await self._async_update_air_sensors()
@@ -449,6 +456,10 @@ class NavienSmartCoordinator(DataUpdateCoordinator[dict[str, NavienDevice]]):
             device.air_sensor_empty = old.air_sensor_empty
             device.air_sensor_errors = old.air_sensor_errors
             device.air_sensor_unchanged = old.air_sensor_unchanged
+            device.offline_polls = old.offline_polls
+
+        if not device.connected_registry:
+            device.offline_polls += 1
 
         self._log_airone_found(device)
         return device

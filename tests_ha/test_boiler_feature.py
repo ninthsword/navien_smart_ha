@@ -703,6 +703,29 @@ async def test_boiler_back_after_start_step_gets_one_start_request(
         await REAL_STOP_MQTT(coordinator)
 
 
+async def test_late_start_on_rest_recovery_without_mqtt_status(
+    hass: HomeAssistant, loaded_entry
+) -> None:
+    coordinator: NavienSmartCoordinator = loaded_entry.runtime_data
+    wire_transports(coordinator)
+    coordinator.boilers[DEVICE_ID].connected = False
+    try:
+        await coordinator._async_request_initial_state()
+        assert not start_calls(coordinator.api)
+        for _ in range(2):
+            await collect_with_boilers(coordinator, [did_null_raw()])
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert len(start_calls(coordinator.api)) == 1
+            assert coordinator.boiler_gas_requests == 0
+
+        deliver(coordinator, {"macAddress": PHYSICAL_ID, "feature": FEATURE})
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert coordinator.boiler_gas_requests == 1
+        assert len(start_calls(coordinator.api)) == 1
+    finally:
+        await REAL_STOP_MQTT(coordinator)
+
+
 async def test_boiler_started_in_the_step_gets_no_late_start(
     hass: HomeAssistant, loaded_entry
 ) -> None:

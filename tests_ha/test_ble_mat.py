@@ -1767,6 +1767,9 @@ async def test_silence_reconnects(
     monkeypatch.setattr(connection, "SILENCE_TIMEOUT", 0.02)
     entry = await setup_mat(hass, mat, wait_status=False)
     await until(lambda: len(mat.clients) >= 2)
+    diagnostics = entry.runtime_data.diagnostics()
+    assert diagnostics["silence_timeouts"] >= 1
+    assert diagnostics["last_disconnect_reason"] == "silence_timeout"
     assert mat.disconnected[0] is mat.clients[0]
     await hass.config_entries.async_unload(entry.entry_id)
 
@@ -1890,11 +1893,120 @@ async def test_cloud_entry_still_loads_every_platform(
     assert {"climate", "sensor", "switch", "binary_sensor", "water_heater"} <= domains
 
 
-async def test_diagnostics_hold_no_address_or_id(
-    hass: HomeAssistant, mat: FakeMat
+async def test_diagnostics_immediate_reconnect(
+    hass: HomeAssistant, mat: FakeMat, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    now = 100.0
+    monkeypatch.setattr(connection, "monotonic", lambda: now)
     entry = await setup_mat(hass, mat)
+    conn = entry.runtime_data
+    now += 5.0
+    initial = conn.diagnostics()
+    assert initial["connect_attempts"] == initial["authenticated_sessions"] == 1
+    assert initial["connected_seconds"] == 5.0
+    assert initial["last_disconnect_seconds_ago"] is None
+    assert initial["last_reconnect_seconds"] is None
+    mat.lose_link()
+    assert conn.diagnostics()["connected_seconds"] is None
+    now += 1.234
+    await until(lambda: conn.status is not None)
+    recovered = conn.diagnostics()
+    assert recovered["connect_attempts"] == recovered["authenticated_sessions"] == 2
+    assert recovered["unexpected_disconnects"] == recovered["immediate_retries"] == 1
+    assert recovered["connect_failures"] == 0
+    assert recovered["last_disconnect_reason"] == "unexpected_disconnect"
+    assert recovered["last_disconnect_seconds_ago"] == 1.2
+    assert recovered["last_reconnect_seconds"] == 1.23
+    assert recovered["connected_seconds"] == 0.0
+
+
+async def test_diagnostics_outage_includes_failed_retry(
+    hass: HomeAssistant, mat: FakeMat, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    now = 100.0
+    monkeypatch.setattr(connection, "monotonic", lambda: now)
+    conn = (await setup_mat(hass, mat)).runtime_data
+    mat.visible = False
+    mat.lose_link()
+    now += 2.0
+    await until(lambda: conn.diagnostics()["connect_failures"] >= 1)
+    mat.visible = True
+    now += 3.0
+    await until(lambda: conn.status is not None)
+    diagnostics = conn.diagnostics()
+    assert diagnostics["last_disconnect_reason"] == "device_not_found"
+    assert diagnostics["last_disconnect_seconds_ago"] == 3.0
+    assert diagnostics["last_reconnect_seconds"] == 5.0
+
+
+async def test_diagnostics_first_connection_after_failure(
+    hass: HomeAssistant, mat: FakeMat, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    now = 100.0
+    monkeypatch.setattr(connection, "monotonic", lambda: now)
+    mat.visible = False
+    conn = (await setup_mat(hass, mat, wait_status=False)).runtime_data
+    await until(lambda: conn.diagnostics()["connect_failures"] >= 1)
+    now += 3.0
+    mat.visible = True
+    await until(lambda: conn.status is not None)
+    assert conn.diagnostics()["last_reconnect_seconds"] is None
+
+
+@pytest.mark.parametrize("lose_before_disable", [False, True])
+async def test_diagnostics_reenable_preserves_last_reconnect(
+    hass: HomeAssistant,
+    mat: FakeMat,
+    monkeypatch: pytest.MonkeyPatch,
+    lose_before_disable: bool,
+) -> None:
+    now = 100.0
+    monkeypatch.setattr(connection, "monotonic", lambda: now)
+    conn = (await setup_mat(hass, mat)).runtime_data
+    mat.lose_link()
+    now += 2.0
+    await until(lambda: conn.status is not None)
+    assert conn.diagnostics()["last_reconnect_seconds"] == 2.0
+    if lose_before_disable:
+        mat.lose_link()
+    await conn.async_set_enabled(False)
+    now += 60.0
+    await conn.async_set_enabled(True)
+    await until(lambda: conn.status is not None)
+    assert conn.diagnostics()["last_reconnect_seconds"] == 2.0
+
+
+async def test_diagnostics_disconnect_before_auth_reply(
+    hass: HomeAssistant, mat: FakeMat, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(connection, "monotonic", lambda: 100.0)
+    monkeypatch.setattr(connection, "REPLY_TIMEOUT", 60.0)
+    monkeypatch.setattr(connection, "RETRY_DELAY", 60.0)
+    mat.auth_replies = [None]
+    conn = (await setup_mat(hass, mat, wait_status=False)).runtime_data
+    await until(lambda: bool(mat.writes))
+    mat.lose_link()
+    await until(lambda: conn.diagnostics()["connect_failures"] == 1)
+    diagnostics = conn.diagnostics()
+    assert diagnostics["connect_attempts"] == 1
+    assert diagnostics["unexpected_disconnects"] == 1
+    assert diagnostics["last_disconnect_reason"] == "unexpected_disconnect"
+    assert diagnostics["last_reconnect_seconds"] is None
+
+
+@pytest.mark.parametrize("failed", [False, True])
+async def test_diagnostics_hold_no_address_or_id(
+    hass: HomeAssistant, mat: FakeMat, failed: bool
+) -> None:
+    if failed:
+        mat.connect_error = OSError(f"{ADDRESS} {PREFIX} {MAT_ID}")
+    entry = await setup_mat(hass, mat, wait_status=not failed)
+    await until(lambda: mat.connect_calls > 0)
     result = await async_get_config_entry_diagnostics(hass, entry)
+    if failed:
+        assert result["connect_failures"] == result["connect_attempts"] >= 1
+        assert result["last_disconnect_reason"] == "OSError"
+        assert result["last_disconnect_seconds_ago"] >= 0
     text = str(result).lower()
     assert ADDRESS.lower() not in text
     assert PREFIX not in text
