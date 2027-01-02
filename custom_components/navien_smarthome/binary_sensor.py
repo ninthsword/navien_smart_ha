@@ -28,6 +28,8 @@ from .entity import (
 )
 from .models import NavienDevice
 
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -184,9 +186,8 @@ class AironeAirDataMissing(AironeEntity, BinarySensorEntity):  # pyright: ignore
                 AIRONE_SENSOR_KINDS[k][0] for k in self._arriving(device)
             ]
         # A value that froze and a value that stopped arriving are different things. Show both.
-        if (age := device.air_sensor_age) is not None:
-            attrs["마지막으로 값이 바뀐 뒤(초)"] = age
-        attrs["같은 값 반복 조회"] = device.air_sensor_unchanged
+        if device.air_sensor_changed_utc is not None:
+            attrs["마지막 값 변경 시각"] = device.air_sensor_changed_utc.isoformat()
         return attrs
 
 

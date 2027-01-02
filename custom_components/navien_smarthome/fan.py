@@ -18,6 +18,8 @@ from .const import AIRONE_OPTIONS_WITH_WIND
 from .coordinator import NavienSmartCoordinator
 from .entity import AironeEntity
 
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant,

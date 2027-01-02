@@ -45,6 +45,8 @@ from .coordinator import NavienSmartCoordinator
 from .entity import BoilerEntity, NavienSmartEntity, boiler_entities_as_declared
 from .models import NavienDevice
 
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -427,9 +429,6 @@ class NavienBoilerThermostat(BoilerEntity, ClimateEntity):
         return {
             "operation_busy": device.operation_busy,
             "heating_idle": device.heating_is_idle,
-            "status_age_seconds": (
-                None if device.status_age is None else round(device.status_age, 1)
-            ),
         }
 
     async def async_set_temperature(self, **kwargs: Any) -> None:

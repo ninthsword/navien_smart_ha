@@ -457,6 +457,7 @@ class NavienSmartCoordinator(DataUpdateCoordinator[dict[str, NavienDevice]]):
             device.command_log = old.command_log
             device.humidity_log = old.humidity_log
             device.air_sensor_stamp = old.air_sensor_stamp
+            device.air_sensor_changed_utc = old.air_sensor_changed_utc
             device.air_sensor_empty = old.air_sensor_empty
             device.air_sensor_errors = old.air_sensor_errors
             device.air_sensor_unchanged = old.air_sensor_unchanged

@@ -15,6 +15,7 @@ from homeassistant.const import (
     EntityCategory,
     UnitOfTemperature,
     UnitOfVolume,
+    UnitOfVolumeFlowRate,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
@@ -52,6 +53,8 @@ from .entity import (
     boiler_entities_as_declared,
 )
 from .models import NavienDevice
+
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
@@ -307,7 +310,8 @@ class BoilerTemperatureSensor(BoilerEntity, SensorEntity):  # pyright: ignore[re
 class BoilerFlowRateSensor(BoilerEntity, SensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
     """Two boiler readings shown as L/min: heating flow and the hot-water reference value."""
 
-    _attr_native_unit_of_measurement = "L/min"
+    _attr_device_class = SensorDeviceClass.VOLUME_FLOW_RATE
+    _attr_native_unit_of_measurement = UnitOfVolumeFlowRate.LITERS_PER_MINUTE
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_suggested_display_precision = 1
     _attr_icon = "mdi:waves-arrow-right"
@@ -337,7 +341,8 @@ class BoilerHeatingCirculationFlowSensor(BoilerHeatingPumpEntity, SensorEntity):
     """The heating flow while the pump is estimated to run, and 0 while it is not."""
 
     _attr_name = "난방 순환 유량"
-    _attr_native_unit_of_measurement = "L/min"
+    _attr_device_class = SensorDeviceClass.VOLUME_FLOW_RATE
+    _attr_native_unit_of_measurement = UnitOfVolumeFlowRate.LITERS_PER_MINUTE
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_suggested_display_precision = 1
     _attr_icon = "mdi:waves-arrow-right"
@@ -507,6 +512,7 @@ class BoilerHumiditySensor(BoilerEntity, SensorEntity):  # pyright: ignore[repor
 class BoilerModeSensor(BoilerEntity, SensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
     """The operating-mode code, with no guess at what it means."""
 
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_name = "운전 모드 코드"
     _attr_icon = "mdi:radiator"
     _attr_entity_registry_enabled_default = False
@@ -735,6 +741,7 @@ class NavienSmartModeSensor(NavienSmartEntity, SensorEntity):  # pyright: ignore
 class NavienSmartErrorSensor(NavienSmartEntity, SensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
     """`errorCode`. Zero means healthy."""
 
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_name = "오류 코드"
     _attr_icon = "mdi:alert-circle-outline"
     _attr_entity_registry_enabled_default = False
@@ -814,6 +821,7 @@ class AironeStateSensor(AironeEntity, SensorEntity):  # pyright: ignore[reportIn
 class AironeErrorSensor(AironeEntity, SensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
     """Error code. Zero means healthy."""
 
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_name = "오류 코드"
     _attr_icon = "mdi:alert-circle-outline"
     _attr_entity_registry_enabled_default = False
@@ -1053,7 +1061,7 @@ class AironeFilterSensor(AironeEntity, SensorEntity):  # pyright: ignore[reportI
     """
 
     _attr_icon = "mdi:air-filter"
-    _attr_native_unit_of_measurement = "%"
+    _attr_native_unit_of_measurement = PERCENTAGE
     _attr_state_class = SensorStateClass.MEASUREMENT
 
     def __init__(

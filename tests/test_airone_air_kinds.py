@@ -263,6 +263,11 @@ r.ok(len(poll1.known_sensor_kinds) == 4, "four kinds immediately after the resto
 
 # The poll five minutes later. The server still sends only temperature and humidity.
 poll2 = _carry_over(poll1)
+r.ok(
+    poll1.air_sensor_changed_utc is not None
+    and poll2.air_sensor_changed_utc == poll1.air_sensor_changed_utc,
+    "the last air value change time survives a poll",
+)
 before = poll2.known_sensor_kinds
 poll2.set_air_sensors(_airs(["temperature", "humidity"]))
 r.ok(

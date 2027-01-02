@@ -12,7 +12,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.number import NumberEntity, NumberMode
+from homeassistant.components.number import NumberDeviceClass, NumberEntity, NumberMode
+from homeassistant.const import PERCENTAGE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -23,6 +24,8 @@ from .ble_mat.entities import async_setup_mat_numbers
 from .const import AIRONE_HUMIDITY_STEP, AIRONE_OPTION_NONE
 from .coordinator import NavienSmartCoordinator
 from .entity import AironeEntity
+
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
@@ -48,7 +51,8 @@ class AironeHumidityNumber(AironeEntity, NumberEntity):
 
     _attr_name = "희망습도"
     _attr_icon = "mdi:water-percent"
-    _attr_native_unit_of_measurement = "%"
+    _attr_device_class = NumberDeviceClass.HUMIDITY
+    _attr_native_unit_of_measurement = PERCENTAGE
     # The app's -/+ buttons move in steps of 5. The server never reports a step, so follow
     # the app.
     _attr_native_step = AIRONE_HUMIDITY_STEP

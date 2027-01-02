@@ -41,6 +41,8 @@ from .coordinator import NavienSmartCoordinator
 from .entity import AironeEntity, NavienSmartEntity
 from .models import NavienDevice
 
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant,

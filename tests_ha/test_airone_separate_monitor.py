@@ -20,6 +20,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, State
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import async_track_state_change_event
 
 from custom_components.navien_smarthome.api import NavienSmartError
 from custom_components.navien_smarthome.coordinator import NavienSmartCoordinator
@@ -344,8 +345,11 @@ async def test_monitor_values_follow_the_link_2026_11_18(
         "극초미세먼지", "초미세먼지", "미세먼지", "이산화탄소",
         "휘발성유기화합물", "라돈", "통합공기질",
     ]
-    assert alert(hass).attributes["같은 값 반복 조회"] == 0
-    assert "마지막으로 값이 바뀐 뒤(초)" in alert(hass).attributes
+    attrs = alert(hass).attributes
+    device = config_entry.runtime_data.airone[FIRST]
+    assert attrs["마지막 값 변경 시각"] == device.air_sensor_changed_utc.isoformat()
+    assert "같은 값 반복 조회" not in attrs
+    assert "마지막으로 값이 바뀐 뒤(초)" not in attrs
 
     await poll(hass, config_entry, cloud, MONITOR_ON)
     assert {kind: state_of(hass, uid).state for kind, uid in ids.items()} == MONITOR_VALUES
@@ -537,7 +541,8 @@ async def test_start_without_a_reply_is_unknown_and_recovers(
     assert alert(hass).state == UNKNOWN
     assert "빠진 항목" not in alert(hass).attributes
     assert "받고 있는 항목" not in alert(hass).attributes
-    assert alert(hass).attributes["같은 값 반복 조회"] == 0
+    assert "마지막 값 변경 시각" not in alert(hass).attributes
+    assert "같은 값 반복 조회" not in alert(hass).attributes
 
     await poll(hass, config_entry, cloud, MONITOR_ON)
     assert values(hass, *ids) == list(MONITOR_VALUES.values())
@@ -760,3 +765,27 @@ async def test_diagnostics_link_words(
     assert await view() == ["unknown", []]
     await poll(hass, config_entry, cloud, [{"type": "co2", "value": "605"}])
     assert await view() == ["connected", ["co2"]]
+
+
+async def test_only_changed_air_values_update_alert(
+    hass: HomeAssistant, config_entry: MockConfigEntry, cloud: Cloud
+) -> None:
+    switch_on(hass, config_entry, FIRST)
+    cloud.replies[2] = MONITOR_ON
+    await start(hass, config_entry)
+    changes = []
+    remove = async_track_state_change_event(hass, alert(hass).entity_id, changes.append)
+    try:
+        for _ in range(2):
+            await poll(hass, config_entry, cloud, MONITOR_ON)
+        assert not changes
+        diagnostics = await async_get_config_entry_diagnostics(hass, config_entry)
+        view = diagnostics["airone_entities"][0]
+        assert view["air_sensor_changed_seconds_ago"] >= 0
+        assert view["air_sensor_unchanged_reads"] == 2
+        changed = deepcopy(MONITOR_ON)
+        changed[0]["value"] = "24"
+        await poll(hass, config_entry, cloud, changed)
+        assert len(changes) == 1
+    finally:
+        remove()

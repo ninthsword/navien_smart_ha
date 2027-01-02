@@ -11,6 +11,8 @@ import sys
 from unittest.mock import create_autospec
 
 from harness import Report, source
+from homeassistant.components.sensor import SensorDeviceClass
+from homeassistant.const import UnitOfVolumeFlowRate
 from navien_smarthome.binary_sensor import BoilerHotWaterSustained
 from navien_smarthome.boiler import BoilerDevice
 from navien_smarthome.coordinator import NavienSmartCoordinator
@@ -111,7 +113,6 @@ r.ok(device.heating_flow_rate == 22, "heating flow is whole litres per minute, n
 r.ok('("hot_water_flow_rate", "온수 최저작동유량")' in source("sensor.py"), "the hot-water value is named as a minimum operating flow")
 r.ok(device.wifi_rssi == 54, "the Wi-Fi signal passes through as a raw integer")
 r.ok("The unit was never confirmed" in source("boiler.py"), "it records that the unit is unknown")
-r.ok("L/min" in source("sensor.py"), "the flow sensors use litres per minute")
 
 
 r.section("fault bits")
@@ -257,7 +258,12 @@ reference.coordinator = flow_coordinator
 flow_device.apply_status({"heatFlowRate": 21, "DHWInternalFlowRate": 33}, now=380.0)
 r.ok(heating_flow.native_value == 21, "the heating sensor shows the raw value")
 r.ok(reference.native_value == 3.3, "the hot-water value stays on the 0.1 scale")
-r.ok(heating_flow._attr_native_unit_of_measurement == "L/min", "heating flow keeps its unit")
+for sensor in (heating_flow, reference):
+    r.ok(
+        sensor._attr_native_unit_of_measurement == UnitOfVolumeFlowRate.LITERS_PER_MINUTE
+        and sensor._attr_device_class == SensorDeviceClass.VOLUME_FLOW_RATE,
+        "flow sensors measure volume in litres per minute",
+    )
 r.ok(
     (reference._attr_unique_id or "").endswith("_hot_water_flow_rate"),
     "the renamed sensor keeps its unique ID",

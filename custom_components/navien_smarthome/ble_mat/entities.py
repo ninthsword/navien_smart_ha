@@ -261,6 +261,7 @@ class MatReservationTimeSensor(_MatEntity, SensorEntity):
 class MatLinkSensor(_MatEntity, SensorEntity):
     """Stays available while the link is down: that is what it reports."""
 
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_name = "블루투스 상태"
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = LINK_STATES
@@ -302,6 +303,7 @@ class MatWaterLevelSensor(_MatEntity, SensorEntity):
 
 
 class MatErrorDetailSensor(_MatEntity, SensorEntity):
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_name = "오류 내용"
 
     def __init__(self, conn: MatConnection) -> None:

@@ -15,10 +15,12 @@ from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_component import EntityComponent
+from homeassistant.helpers.event import async_track_state_change_event
 
 from custom_components.navien_smarthome.boiler import BoilerDevice
 from custom_components.navien_smarthome.const import DOMAIN
 from custom_components.navien_smarthome.coordinator import NavienSmartCoordinator
+from custom_components.navien_smarthome.diagnostics import _boiler_view
 
 from .conftest import entity_id_for_unique_id
 
@@ -109,6 +111,29 @@ async def water_heater_call(hass: HomeAssistant, entity_id: str, **data: Any) ->
     )
 
 
+async def test_boiler_reports_do_not_record_elapsed_time(
+    hass: HomeAssistant, wired: NavienSmartCoordinator, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    device = boiler(wired)
+    assert device.physical_device_id
+    changes = []
+    entities = [
+        thermostat_id(hass),
+        water_heater_id(hass),
+        entity_id_for_unique_id(hass, "binary_sensor", "AIRONE001_air_data_missing"),
+    ]
+    remove = async_track_state_change_event(hass, entities, changes.append)
+    try:
+        monkeypatch.setattr(BoilerDevice, "status_age", property(lambda _: age))
+        for age in (1.25, 3.75):
+            wired._handle_boiler_reported(device.physical_device_id, {"operationBusy": 2})
+            await hass.async_block_till_done()
+            assert _boiler_view(device)["last_status_seconds_ago"] == round(age, 1)
+        assert not changes
+    finally:
+        remove()
+
+
 async def test_thermostat_state_and_attributes(
     hass: HomeAssistant, wired: NavienSmartCoordinator
 ) -> None:
@@ -125,7 +150,7 @@ async def test_thermostat_state_and_attributes(
     assert "preset_modes" not in state.attributes
     assert state.attributes["operation_busy"] == 2
     assert state.attributes["heating_idle"] is False
-    assert "status_age_seconds" in state.attributes
+    assert "status_age_seconds" not in state.attributes
     features = ClimateEntityFeature(state.attributes["supported_features"])
     assert features == (
         ClimateEntityFeature.TARGET_TEMPERATURE
@@ -308,7 +333,7 @@ async def test_water_heater_state_and_command(
     assert state.attributes["supported_features"] == 1
     assert state.attributes["operation_busy"] == 2
     assert state.attributes["heating_idle"] is False
-    assert "status_age_seconds" in state.attributes
+    assert "status_age_seconds" not in state.attributes
     assert "operation_list" not in state.attributes
 
     await set_power_state(hass, wired, 1)

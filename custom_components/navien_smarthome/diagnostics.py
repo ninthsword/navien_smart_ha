@@ -415,6 +415,9 @@ def _boiler_view(device: Any) -> dict[str, Any]:
         "last_communication_seconds_ago": (
             None if communication_age is None else round(communication_age, 1)
         ),
+        "last_status_seconds_ago": (
+            None if device.status_age is None else round(device.status_age, 1)
+        ),
         "status_keys": sorted(device.status),
         "operation_mode": device.operation_mode,
         "error_code": device.error_code,

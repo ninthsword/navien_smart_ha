@@ -4063,14 +4063,23 @@ async def test_recovery_commands_do_not_cross_sessions(
     elif scenario != "queued_command":
         monkeypatch.setattr(conn, "_async_confirmed", during_confirmation)
     if scenario == "queued_command":
-        await conn._command_lock.acquire()
+        release = asyncio.Event()
+
+        async def wait_for_release(send: Any, received: list[Any]) -> bool:
+            await release.wait()
+            return False
+
+        monkeypatch.setattr(conn, "_async_confirmed", wait_for_release)
+        first = hass.async_create_task(set_temp(hass, "left", 31))
+        await until(lambda: bool(mat.controls()))
         command = hass.async_create_task(set_temp(hass, "right", 29))
         await settle()
         await replace_session()
-        conn._command_lock.release()
-        with pytest.raises(HomeAssistantError, match=connection.ERROR_NO_LINK):
-            await command
-        assert mat.controls() == []
+        release.set()
+        for task in (first, command):
+            with pytest.raises(HomeAssistantError, match=connection.ERROR_NO_LINK):
+                await task
+        assert len(mat.controls()) == 1
         return
     with pytest.raises(HomeAssistantError, match=connection.ERROR_NO_LINK):
         if scenario in ("reservation_cancel", "cancel_then_off"):
@@ -4152,3 +4161,28 @@ async def test_recovery_scheduled_expiry_publishes_unavailable(
     assert state_of(hass, climate_id(hass, "left")).state == "heat"
     await until(lambda: state_of(hass, climate_id(hass, "left")).state == "unavailable")
     assert_status_entities_unavailable(hass)
+
+
+async def test_disable_during_power_command(
+    hass: HomeAssistant, mat: FakeMat, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    conn = (await setup_mat(hass, mat)).runtime_data
+    release = asyncio.Event()
+
+    async def wait_for_release(send: Any, received: list[Any]) -> bool:
+        await release.wait()
+        return False
+
+    monkeypatch.setattr(conn, "_async_confirmed", wait_for_release)
+    power = hass.async_create_task(set_power(hass, "turn_off"))
+    await until(lambda: bool(mat.controls()))
+    try:
+        async with asyncio.timeout(2):
+            await turn(hass, "turn_off", unique(hass, "switch", "enabled"))
+        assert not conn.enabled
+        assert not power.done()
+    finally:
+        release.set()
+    with pytest.raises(HomeAssistantError, match=connection.ERROR_NO_LINK):
+        await power
+    assert len(mat.controls()) == 1
