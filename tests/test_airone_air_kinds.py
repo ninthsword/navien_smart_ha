@@ -14,7 +14,8 @@ from __future__ import annotations
 import re
 import sys
 
-from harness import Report, make_airone, source
+from harness import Report, korean_name, make_airone, source
+from navien_smarthome.binary_sensor import AironeAirDataMissing
 
 r = Report()
 
@@ -125,7 +126,8 @@ r.section("the user is told when the data stops")
 
 binary_source = source("binary_sensor.py")
 r.ok("AironeAirDataMissing" in binary_source, "the air-data-missing sensor is created")
-r.ok("공기질 자료 끊김" in binary_source, "it is given a name")
+r.ok(AironeAirDataMissing._attr_translation_key == "airone_air_data_missing", "the missing data alert has a translation key")
+r.ok(korean_name("binary_sensor", AironeAirDataMissing._attr_translation_key) == "공기질 자료 끊김", "it is given a name")
 r.ok(
     "reports missing data" in binary_source,
     "it records that this is an observation, not a fault verdict",
@@ -263,6 +265,11 @@ r.ok(len(poll1.known_sensor_kinds) == 4, "four kinds immediately after the resto
 
 # The poll five minutes later. The server still sends only temperature and humidity.
 poll2 = _carry_over(poll1)
+r.ok(
+    poll1.air_sensor_changed_utc is not None
+    and poll2.air_sensor_changed_utc == poll1.air_sensor_changed_utc,
+    "the last air value change time survives a poll",
+)
 before = poll2.known_sensor_kinds
 poll2.set_air_sensors(_airs(["temperature", "humidity"]))
 r.ok(

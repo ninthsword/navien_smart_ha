@@ -51,8 +51,13 @@ async def _synthetic_update(
     return {mat.device_id: mat}
 
 
-def _placeholder_session(hass: Any) -> object:
-    return object()
+class _PlaceholderSession:
+    def detach(self) -> None:
+        pass
+
+
+def _placeholder_session(*_args: Any, **_kwargs: Any) -> Any:
+    return _PlaceholderSession()
 
 
 @contextmanager

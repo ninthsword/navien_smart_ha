@@ -17,6 +17,13 @@ from __future__ import annotations
 
 from typing import Final
 
+from homeassistant.const import (
+    PERCENTAGE,
+    UnitOfDensity,
+    UnitOfRatio,
+    UnitOfTemperature,
+)
+
 DOMAIN: Final = "navien_smarthome"
 
 # --- endpoints -------------------------------------------------------------
@@ -531,14 +538,14 @@ AIRONE_SENSOR_ALIASES: Final = {
 # unit may well have the sensor, and removing it would throw that device's value away. A
 # reading that is always 0 means there is no sensor, and the entity can simply be hidden in HA.
 AIRONE_SENSOR_KINDS: Final = {
-    "pm1Dot0": ("극초미세먼지", "\u00b5g/m\u00b3", "pm1"),
-    "pm2Dot5": ("초미세먼지", "\u00b5g/m\u00b3", "pm25"),
-    "pm10": ("미세먼지", "\u00b5g/m\u00b3", "pm10"),
-    "co2": ("이산화탄소", "ppm", "carbon_dioxide"),
-    "tvoc": ("휘발성유기화합물", "ppb", None),
+    "pm1Dot0": ("극초미세먼지", UnitOfDensity.MICROGRAMS_PER_CUBIC_METER, "pm1"),
+    "pm2Dot5": ("초미세먼지", UnitOfDensity.MICROGRAMS_PER_CUBIC_METER, "pm25"),
+    "pm10": ("미세먼지", UnitOfDensity.MICROGRAMS_PER_CUBIC_METER, "pm10"),
+    "co2": ("이산화탄소", UnitOfRatio.PARTS_PER_MILLION, "carbon_dioxide"),
+    "tvoc": ("휘발성유기화합물", UnitOfRatio.PARTS_PER_BILLION, None),
     "radon": ("라돈", "Bq/㎥", None),
-    "temperature": ("온도", "°C", "temperature"),
-    "humidity": ("습도", "%", "humidity"),
+    "temperature": ("온도", UnitOfTemperature.CELSIUS, "temperature"),
+    "humidity": ("습도", PERCENTAGE, "humidity"),
     "total": ("통합공기질", None, None),
 }
 

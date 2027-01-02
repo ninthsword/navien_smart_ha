@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.26.22 — 2027-01-02
+
+- Recorder & state stability: remove ticking elapsed-second attributes (`status_age_seconds` on
+  boiler `climate`/`water_heater`, and `마지막으로 값이 바뀐 뒤(초)` / `같은 값 반복 조회` on
+  Airone `공기질 자료 끊김`) that triggered redundant Recorder writes on every coordinator update.
+  Boiler status age is now exported as `last_status_seconds_ago` in diagnostics, and `공기질 자료
+  끊김` shows a static `마지막 값 변경 시각` UTC ISO timestamp (carried across polls) alongside
+  the existing diagnostics fields.
+- Standard Home Assistant metadata: adopt non-deprecated HA unit constants (`UnitOfDensity`,
+  `UnitOfRatio`, `UnitOfVolumeFlowRate`, `PERCENTAGE`), add `SensorDeviceClass.VOLUME_FLOW_RATE`
+  to boiler flow sensors and `NumberDeviceClass.HUMIDITY` to Airone target humidity, mark
+  diagnostic-only sensors with `EntityCategory.DIAGNOSTIC`, declare `PARALLEL_UPDATES = 0` on
+  all platforms, and declare `"loggers": ["paho.mqtt"]` in `manifest.json`. Existing radon unit
+  (`Bq/㎥`), `ENUM`/`select` state strings, and control-entity visibility are unchanged.
+- Config flow & lifecycle: switch options flow to `OptionsFlowWithReload` (removing duplicate
+  reloads and HA `report_usage` warnings during reauth/reconfigure), mask password fields with
+  `TextSelectorType.PASSWORD`, detach temporary validation HTTP sessions in `finally`, verify
+  account `unique_id` on reauth/reconfigure, add cloud `reconfigure` flow (preserving user-renamed
+  titles), and implement `async_remove_config_entry_device` so stale devices can be removed from
+  the UI.
+- Translations & exceptions: make `strings.json` strictly English (matching `translations/en.json`),
+  remove the unused `entity.switch.power` key, migrate fixed and indexed entities to lowercase
+  `translation_key` entries (existing installations keep all `entity_id`s, history, and Korean
+  display names; English installs show English names and new installs generate English-based
+  `entity_id`s), and attach `translation_domain`/`translation_key` to fixed `ServiceValidationError`
+  and `HomeAssistantError` exceptions.
+
 ## v0.26.21 — 2026-12-30
 
 - Airone: new option 별도 공기질측정기 사용 (통합구성요소 → 구성), chosen per ventilation unit and off

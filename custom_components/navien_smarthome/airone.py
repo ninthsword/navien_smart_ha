@@ -20,6 +20,7 @@ import re
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Any, Final
 
 from .const import (
@@ -401,6 +402,7 @@ class AironeDevice:
     # indistinguishable. So the last time a value really changed, and how many polls came back
     # identical, are both counted.
     air_sensor_stamp: float | None = field(repr=False, default=None)
+    air_sensor_changed_utc: datetime | None = field(repr=False, default=None)
     air_sensor_empty: int = field(repr=False, default=0)
     air_sensor_errors: int = field(repr=False, default=0)
     air_sensor_unchanged: int = field(repr=False, default=0)
@@ -1113,6 +1115,7 @@ class AironeDevice:
         self.remember_sensor_kinds(merged)
         if changed:
             self.air_sensor_stamp = time.monotonic()
+            self.air_sensor_changed_utc = datetime.now(UTC)
             self.air_sensor_unchanged = 0
         else:
             # Values did arrive, but identical to last time. The room may simply be quiet, or

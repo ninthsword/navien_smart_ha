@@ -6,6 +6,7 @@ needed, so `python3 tests/run.py` is the whole story. No external packages eithe
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 from typing import Any
@@ -51,6 +52,12 @@ def source(name: str) -> str:
     repository, so the tests also check that the reasoning has not been deleted.
     """
     return (SRC / name).read_text("utf-8")
+
+
+def korean_name(platform: str, key: str | None) -> str:
+    """Read the untranslated name template from the Korean catalog."""
+    assert key is not None
+    return json.loads(source("translations/ko.json"))["entity"][platform][key]["name"]
 
 
 def make_mat(

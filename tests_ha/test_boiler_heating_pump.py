@@ -36,6 +36,11 @@ Devices = tuple[NavienDevice, Any, BoilerDevice]
 StateSpec = tuple[str, dict[str, str]] | None
 
 
+@pytest.fixture(autouse=True)
+def korean_names(hass: HomeAssistant) -> None:
+    hass.config.language = "ko"
+
+
 def pump_id(hass: HomeAssistant) -> str:
     return entity_id_for_unique_id(
         hass, "binary_sensor", f"{BOILER_ID}_heating_pump_running"
@@ -57,10 +62,11 @@ def state_of(hass: HomeAssistant, entity_id: str) -> str:
 async def select(
     hass: HomeAssistant, entry: MockConfigEntry, *entities: str
 ) -> None:
-    """Store a selection; the entry's update listener reloads it."""
+    """Reload after changing options outside the options flow."""
     hass.config_entries.async_update_entry(
         entry, options={CONF_HEATING_ENTITIES: list(entities)}
     )
+    assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
 
 

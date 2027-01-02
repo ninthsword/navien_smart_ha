@@ -28,6 +28,8 @@ from .entity import (
 )
 from .models import NavienDevice
 
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -78,7 +80,7 @@ class NavienSmartHighTempWarning(NavienSmartEntity, BinarySensorEntity):
     It blocks nothing: the app allows settings above the line too, and only shows a warning.
     """
 
-    _attr_name = "고온경고"
+    _attr_translation_key = "mat_high_temp_warning"
     _attr_device_class = BinarySensorDeviceClass.HEAT
     _attr_icon = "mdi:thermometer-alert"
 
@@ -104,7 +106,7 @@ class NavienSmartHighTempWarning(NavienSmartEntity, BinarySensorEntity):
 class NavienSmartErrorProblem(NavienSmartEntity, BinarySensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
     """A non-zero `errorCode` is a problem."""
 
-    _attr_name = "오류"
+    _attr_translation_key = "error"
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
 
     def __init__(self, coordinator: NavienSmartCoordinator, device: NavienDevice) -> None:
@@ -138,7 +140,7 @@ class AironeAirDataMissing(AironeEntity, BinarySensorEntity):  # pyright: ignore
     it turns on as soon as the monitor is disconnected.
     """
 
-    _attr_name = "공기질 자료 끊김"
+    _attr_translation_key = "airone_air_data_missing"
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
     _attr_icon = "mdi:air-filter"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
@@ -184,9 +186,8 @@ class AironeAirDataMissing(AironeEntity, BinarySensorEntity):  # pyright: ignore
                 AIRONE_SENSOR_KINDS[k][0] for k in self._arriving(device)
             ]
         # A value that froze and a value that stopped arriving are different things. Show both.
-        if (age := device.air_sensor_age) is not None:
-            attrs["마지막으로 값이 바뀐 뒤(초)"] = age
-        attrs["같은 값 반복 조회"] = device.air_sensor_unchanged
+        if device.air_sensor_changed_utc is not None:
+            attrs["마지막 값 변경 시각"] = device.air_sensor_changed_utc.isoformat()
         return attrs
 
 
@@ -198,7 +199,7 @@ class BoilerHotWaterRunning(BoilerEntity, BinarySensorEntity):  # pyright: ignor
     It turns on when a tap opens, so it can detect a shower or the washing-up.
     """
 
-    _attr_name = "온수 사용 중"
+    _attr_translation_key = "boiler_hot_water_running"
     _attr_device_class = BinarySensorDeviceClass.RUNNING
     _attr_icon = "mdi:shower-head"
 
@@ -225,7 +226,7 @@ class BoilerHotWaterRunning(BoilerEntity, BinarySensorEntity):  # pyright: ignor
 class BoilerHotWaterSustained(BoilerEntity, BinarySensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
     """Whether hot-water use is currently reported as sustained."""
 
-    _attr_name = "온수 연속 사용"
+    _attr_translation_key = "boiler_hot_water_sustained"
     _attr_device_class = BinarySensorDeviceClass.RUNNING
     _attr_icon = "mdi:water-sync"
 
@@ -244,7 +245,7 @@ class BoilerHotWaterSustained(BoilerEntity, BinarySensorEntity):  # pyright: ign
 class BoilerHeatingPumpRunning(BoilerHeatingPumpEntity, BinarySensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
     """Whether the heating pump is estimated to run."""
 
-    _attr_name = "난방 펌프 가동"
+    _attr_translation_key = "boiler_heating_pump_running"
     _attr_device_class = BinarySensorDeviceClass.RUNNING
     _attr_icon = "mdi:pump"
 
@@ -267,7 +268,7 @@ class BoilerHeatingPumpRunning(BoilerHeatingPumpEntity, BinarySensorEntity):  # 
 class AironeErrorProblem(AironeEntity, BinarySensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
     """Error state: on when either the room controller or the outdoor unit reports one."""
 
-    _attr_name = "오류"
+    _attr_translation_key = "error"
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
 
     def __init__(self, coordinator: NavienSmartCoordinator, device: AironeDevice) -> None:

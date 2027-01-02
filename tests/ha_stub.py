@@ -64,6 +64,7 @@ stub(
     ConfigFlowResult=dict,
     ConfigEntryState=enum(LOADED="loaded"),
     OptionsFlow=Base,
+    OptionsFlowWithReload=Base,
 )
 stub(
     "homeassistant.const",
@@ -90,17 +91,34 @@ stub(
     STATE_UNKNOWN="unknown",
     PERCENTAGE="%",
     CONCENTRATION_PARTS_PER_MILLION="ppm",
-    CONCENTRATION_MICROGRAMS_PER_CUBIC_METER="µg/m³",
+    CONCENTRATION_MICROGRAMS_PER_CUBIC_METER="μg/m³",
+    UnitOfRatio=enum(PERCENTAGE="%", PARTS_PER_MILLION="ppm", PARTS_PER_BILLION="ppb"),
+    UnitOfDensity=enum(MICROGRAMS_PER_CUBIC_METER="μg/m³"),
+    UnitOfVolumeFlowRate=enum(LITERS_PER_MINUTE="L/min"),
     UnitOfTemperature=enum(CELSIUS="°C", FAHRENHEIT="°F"),
     UnitOfTime=enum(MINUTES="min", SECONDS="s"),
     UnitOfVolume=enum(CUBIC_METERS="m³"),
 )
+
+
+class HomeAssistantError(Exception):
+    def __init__(self, *args, translation_domain=None, translation_key=None, translation_placeholders=None):
+        super().__init__(*args)
+        self.translation_domain = translation_domain
+        self.translation_key = translation_key
+        self.translation_placeholders = translation_placeholders
+
+
+class ServiceValidationError(HomeAssistantError):
+    pass
+
+
 stub(
     "homeassistant.exceptions",
     ConfigEntryAuthFailed=type("A", (Exception,), {}),
-    HomeAssistantError=type("B", (Exception,), {}),
+    HomeAssistantError=HomeAssistantError,
     ConfigEntryNotReady=type("C", (Exception,), {}),
-    ServiceValidationError=type("S", (Exception,), {}),
+    ServiceValidationError=ServiceValidationError,
 )
 stub(
     "homeassistant.helpers.update_coordinator",
@@ -133,7 +151,7 @@ stub("homeassistant.helpers.debounce", Debouncer=Base)
 stub(
     "homeassistant.helpers.aiohttp_client",
     async_get_clientsession=lambda *a, **k: None,
-    async_create_clientsession=lambda *a, **k: None,
+    async_create_clientsession=lambda *a, **k: types.SimpleNamespace(detach=lambda: None),
 )
 stub("homeassistant.helpers.typing", ConfigType=dict)
 stub(
@@ -153,6 +171,8 @@ stub(
 stub(
     "homeassistant.helpers.selector",
     TextSelector=Base,
+    TextSelectorConfig=dict,
+    TextSelectorType=enum(TEXT="text", PASSWORD="password"),
     SelectSelector=Base,
     SelectOptionDict=dict,
     SelectSelectorConfig=dict,
@@ -190,6 +210,7 @@ stub(
     pkg=True,
     SensorEntity=Base,
     SensorDeviceClass=enum(
+        VOLUME_FLOW_RATE="volume_flow_rate",
         ENUM="enum",
         TIMESTAMP="timestamp",
         DURATION="duration",

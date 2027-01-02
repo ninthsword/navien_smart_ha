@@ -105,6 +105,7 @@ async def test_setup_removes_only_its_own_retired_reservation_timestamp(
         registry.async_get_or_create("sensor", DOMAIN, "synthetic_other_reservation_time", config_entry=other),
     ]
     assert registry.async_get(retired.entity_id) is not None
+    hass.config.language = "ko"
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert (registry.async_get(retired.entity_id) is None) == retired_on_this_entry

@@ -457,6 +457,7 @@ class NavienSmartCoordinator(DataUpdateCoordinator[dict[str, NavienDevice]]):
             device.command_log = old.command_log
             device.humidity_log = old.humidity_log
             device.air_sensor_stamp = old.air_sensor_stamp
+            device.air_sensor_changed_utc = old.air_sensor_changed_utc
             device.air_sensor_empty = old.air_sensor_empty
             device.air_sensor_errors = old.air_sensor_errors
             device.air_sensor_unchanged = old.air_sensor_unchanged
@@ -1151,7 +1152,9 @@ class NavienSmartCoordinator(DataUpdateCoordinator[dict[str, NavienDevice]]):
         client_id = self._mqtt.client_id if self._mqtt is not None else ""
         if not client_id:
             raise HomeAssistantError(
-                "보일러 MQTT 연결이 준비되지 않아 명령을 보낼 수 없습니다."
+                "보일러 MQTT 연결이 준비되지 않아 명령을 보낼 수 없습니다.",
+                translation_domain=DOMAIN,
+                translation_key="boiler_mqtt_not_ready",
             )
         return client_id
 

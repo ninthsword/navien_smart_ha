@@ -23,6 +23,8 @@ from .entity import BoilerEntity, boiler_entities_as_declared
 if not TYPE_CHECKING:
     from homeassistant.components.water_heater import WaterHeaterEntityFeature
 
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -46,7 +48,7 @@ async def async_setup_entry(
 class NavienBoilerWaterHeater(BoilerEntity, WaterHeaterEntity):
     """The NR-67D hot-water setpoint, stored whether or not the boiler is on."""
 
-    _attr_name = "온수"
+    _attr_translation_key = "boiler_hot_water"
     _attr_icon = "mdi:water-thermometer"
     _attr_precision = PRECISION_HALVES
     _attr_target_temperature_step = 0.5
@@ -126,9 +128,6 @@ class NavienBoilerWaterHeater(BoilerEntity, WaterHeaterEntity):
         return {
             "operation_busy": device.operation_busy,
             "heating_idle": device.heating_is_idle,
-            "status_age_seconds": (
-                None if device.status_age is None else round(device.status_age, 1)
-            ),
         }
 
     async def async_set_temperature(self, **kwargs: Any) -> None:

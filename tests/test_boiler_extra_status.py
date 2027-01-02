@@ -10,7 +10,9 @@ from __future__ import annotations
 import sys
 from unittest.mock import create_autospec
 
-from harness import Report, source
+from harness import Report, korean_name, source
+from homeassistant.components.sensor import SensorDeviceClass
+from homeassistant.const import UnitOfVolumeFlowRate
 from navien_smarthome.binary_sensor import BoilerHotWaterSustained
 from navien_smarthome.boiler import BoilerDevice
 from navien_smarthome.coordinator import NavienSmartCoordinator
@@ -108,10 +110,9 @@ r.section("flow rates and signal")
 
 r.ok(device.hot_water_flow_rate == 3.2, "the hot-water reference value is in 0.1 units")
 r.ok(device.heating_flow_rate == 22, "heating flow is whole litres per minute, not divided by 10")
-r.ok('("hot_water_flow_rate", "온수 최저작동유량")' in source("sensor.py"), "the hot-water value is named as a minimum operating flow")
+r.ok('("hot_water_flow_rate", "boiler_hot_water_flow_rate")' in source("sensor.py"), "the hot-water value is named as a minimum operating flow")
 r.ok(device.wifi_rssi == 54, "the Wi-Fi signal passes through as a raw integer")
 r.ok("The unit was never confirmed" in source("boiler.py"), "it records that the unit is unknown")
-r.ok("L/min" in source("sensor.py"), "the flow sensors use litres per minute")
 
 
 r.section("fault bits")
@@ -248,16 +249,21 @@ flow_device = make_boiler()
 flow_coordinator = create_autospec(
     NavienSmartCoordinator, instance=True, boilers={flow_device.device_id: flow_device}
 )
-heating_flow = BoilerFlowRateSensor(flow_coordinator, flow_device, "heating_flow_rate", "난방 유량")
+heating_flow = BoilerFlowRateSensor(flow_coordinator, flow_device, "heating_flow_rate", "boiler_heating_flow_rate")
 heating_flow.coordinator = flow_coordinator
 reference = BoilerFlowRateSensor(
-    flow_coordinator, flow_device, "hot_water_flow_rate", "온수 최저작동유량"
+    flow_coordinator, flow_device, "hot_water_flow_rate", "boiler_hot_water_flow_rate"
 )
 reference.coordinator = flow_coordinator
 flow_device.apply_status({"heatFlowRate": 21, "DHWInternalFlowRate": 33}, now=380.0)
 r.ok(heating_flow.native_value == 21, "the heating sensor shows the raw value")
 r.ok(reference.native_value == 3.3, "the hot-water value stays on the 0.1 scale")
-r.ok(heating_flow._attr_native_unit_of_measurement == "L/min", "heating flow keeps its unit")
+for sensor in (heating_flow, reference):
+    r.ok(
+        sensor._attr_native_unit_of_measurement == UnitOfVolumeFlowRate.LITERS_PER_MINUTE
+        and sensor._attr_device_class == SensorDeviceClass.VOLUME_FLOW_RATE,
+        "flow sensors measure volume in litres per minute",
+    )
 r.ok(
     (reference._attr_unique_id or "").endswith("_hot_water_flow_rate"),
     "the renamed sensor keeps its unique ID",
@@ -266,7 +272,8 @@ r.ok(
     (heating_flow._attr_unique_id or "").endswith("_heating_flow_rate"),
     "the heating sensor keeps its unique ID",
 )
-r.ok(reference._attr_name == "온수 최저작동유량", "the hot-water name is the minimum operating flow")
+r.ok(reference._attr_translation_key == "boiler_hot_water_flow_rate", "the reference has the expected translation key")
+r.ok(korean_name("sensor", reference._attr_translation_key) == "온수 최저작동유량", "the hot-water name is the minimum operating flow")
 for missing in (None, "x", True):
     flow_device.apply_status({"heatFlowRate": missing}, now=385.0)
     r.ok(heating_flow.native_value is None, f"heating flow {missing!r} is unknown")
@@ -285,7 +292,8 @@ sustained_device.apply_status({"DHWUseSustained": 2}, now=400.0)
 r.ok(sustained.is_on is True, "2 means sustained use is on")
 sustained_device.apply_status({"DHWUseSustained": 7}, now=410.0)
 r.ok(sustained.is_on is None, "an unknown sustained value stays unknown")
-r.ok(sustained._attr_name == "온수 연속 사용", "the user-visible name describes sustained use")
+r.ok(sustained._attr_translation_key == "boiler_hot_water_sustained", "the sustained has the expected translation key")
+r.ok(korean_name("binary_sensor", sustained._attr_translation_key) == "온수 연속 사용", "the user-visible name describes sustained use")
 r.ok(
     (sustained._attr_unique_id or "").endswith("_hot_water_sustained"),
     "the unique ID is deterministic",

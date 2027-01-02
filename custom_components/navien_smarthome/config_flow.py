@@ -16,7 +16,7 @@ from homeassistant.config_entries import (
     ConfigEntryState,
     ConfigFlow,
     ConfigFlowResult,
-    OptionsFlow,
+    OptionsFlowWithReload,
 )
 from homeassistant.const import CONF_ADDRESS, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import callback
@@ -28,6 +28,9 @@ from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
 )
 
 from .airone import separate_monitor_ids
@@ -51,8 +54,14 @@ from .coordinator import NavienSmartCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
+USERNAME_SELECTOR = TextSelector(
+    TextSelectorConfig(type=TextSelectorType.TEXT, autocomplete="username")
+)
+PASSWORD_SELECTOR = TextSelector(
+    TextSelectorConfig(type=TextSelectorType.PASSWORD, autocomplete="current-password")
+)
 STEP_USER_SCHEMA = vol.Schema(
-    {vol.Required(CONF_USERNAME): str, vol.Required(CONF_PASSWORD): str}
+    {vol.Required(CONF_USERNAME): USERNAME_SELECTOR, vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR}
 )
 
 
@@ -70,15 +79,9 @@ class NavienSmartConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
-    @classmethod
-    @callback
-    def async_supports_options_flow(cls, config_entry: ConfigEntry) -> bool:
-        """Both cloud and Bluetooth mat entries have options."""
-        return True
-
     @staticmethod
     @callback
-    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlowWithReload:
         """Offer the options for the entry's connection type."""
         return NavienSmartOptionsFlow()
 
@@ -194,26 +197,105 @@ class NavienSmartConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Shown only when the account holds more than one home."""
+        return self._home_form(user_input)
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Validate the existing account before changing its credentials or home."""
+        entry = self._get_reconfigure_entry()
+        if is_mat_entry(entry):
+            return self.async_abort(reason="bluetooth_reconfigure_unsupported")
+
+        errors: dict[str, str] = {}
+        username = entry.data.get(CONF_USERNAME, "")
         if user_input is not None:
-            chosen = int(user_input[CONF_HOME_SEQ])
-            home = next(
-                (h for h in self._homes if int(h.get("homeSeq", -1)) == chosen),
-                self._homes[0],
-            )
-            return self._create_entry(home)
+            username = user_input[CONF_USERNAME]
+            password = user_input[CONF_PASSWORD]
+            try:
+                session = await self._async_validate(username, password)
+            except NavienSmartAuthError:
+                errors["base"] = "invalid_auth"
+            except NavienSmartError:
+                errors["base"] = "cannot_connect"
+            else:
+                if entry.unique_id is not None:
+                    await self.async_set_unique_id(str(session.user_seq))
+                    self._abort_if_unique_id_mismatch()
+                self._username = username
+                self._password = password
+                self._homes = session.homes
+                if len(self._homes) == 1:
+                    return self._finish_reconfigure(entry, self._homes[0])
+                return await self.async_step_reconfigure_home()
+
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=_form_schema(
+                vol.Schema(
+                    {
+                        vol.Required(
+                            CONF_USERNAME, description={"suggested_value": username}
+                        ): USERNAME_SELECTOR,
+                        vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR,
+                    }
+                )
+            ),
+            errors=errors,
+        )
+
+    async def async_step_reconfigure_home(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Choose a home from the validated account."""
+        return self._home_form(user_input, self._get_reconfigure_entry())
+
+    def _home_form(
+        self, user_input: dict[str, Any] | None, entry: ConfigEntry | None = None
+    ) -> ConfigFlowResult:
+        homes = {str(home["homeSeq"]): home for home in self._homes}
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            home = homes.get(str(user_input[CONF_HOME_SEQ]))
+            if home is not None:
+                if entry is None:
+                    return self._create_entry(home)
+                return self._finish_reconfigure(entry, home)
+            errors["base"] = "invalid_home"
 
         options = {
-            str(home.get("homeSeq")): (
-                f"{home.get('nickname') or 'home'} "
-                f"(기기 {len(home.get('devices') or [])}대)"
-            )
-            for home in self._homes
+            key: f"{home.get('nickname') or 'home'} (기기 {len(home.get('devices') or [])}대)"
+            for key, home in homes.items()
         }
+        current = str(entry.data.get(CONF_HOME_SEQ, "")) if entry else ""
+        description = {"suggested_value": current} if current in options else None
         return self.async_show_form(
-            step_id="home",
+            step_id="reconfigure_home" if entry else "home",
             data_schema=_form_schema(
-                vol.Schema({vol.Required(CONF_HOME_SEQ): vol.In(options)})
+                vol.Schema({vol.Required(CONF_HOME_SEQ, description=description): vol.In(options)})
             ),
+            errors=errors,
+        )
+
+    def _finish_reconfigure(
+        self, entry: ConfigEntry, home: dict[str, Any]
+    ) -> ConfigFlowResult:
+        new_home_seq = int(home["homeSeq"])
+        title_kwargs: dict[str, Any] = {}
+        if (
+            new_home_seq != entry.data.get(CONF_HOME_SEQ)
+            and entry.title.startswith("나비엔 스마트 (")
+            and entry.title.endswith(")")
+        ):
+            title_kwargs["title"] = f"나비엔 스마트 ({home.get('nickname') or 'home'})"
+        return self.async_update_reload_and_abort(
+            entry,
+            data_updates={
+                CONF_USERNAME: self._username,
+                CONF_PASSWORD: self._password,
+                CONF_HOME_SEQ: new_home_seq,
+            },
+            **title_kwargs,
         )
 
     async def async_step_reauth(
@@ -242,7 +324,7 @@ class NavienSmartConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             try:
-                await self._async_validate(
+                session = await self._async_validate(
                     entry.data[CONF_USERNAME], user_input[CONF_PASSWORD]
                 )
             except NavienSmartAuthError:
@@ -250,21 +332,27 @@ class NavienSmartConfigFlow(ConfigFlow, domain=DOMAIN):
             except NavienSmartError:
                 errors["base"] = "cannot_connect"
             else:
+                if entry.unique_id is not None:
+                    await self.async_set_unique_id(str(session.user_seq))
+                    self._abort_if_unique_id_mismatch()
                 return self.async_update_reload_and_abort(
                     entry, data_updates={CONF_PASSWORD: user_input[CONF_PASSWORD]}
                 )
 
         return self.async_show_form(
             step_id="reauth_confirm",
-            data_schema=_form_schema(vol.Schema({vol.Required(CONF_PASSWORD): str})),
+            data_schema=_form_schema(vol.Schema({vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR})),
             description_placeholders={CONF_USERNAME: entry.data[CONF_USERNAME]},
             errors=errors,
         )
 
     async def _async_validate(self, username: str, password: str) -> Any:
-        http = async_create_clientsession(self.hass)
-        api = NavienSmartApi(http, username, password)
-        return await api.async_login()
+        http = async_create_clientsession(self.hass, auto_cleanup=False)
+        try:
+            api = NavienSmartApi(http, username, password)
+            return await api.async_login()
+        finally:
+            http.detach()
 
     def _create_entry(self, home: dict[str, Any]) -> ConfigFlowResult:
         assert self._username is not None and self._password is not None
@@ -278,7 +366,7 @@ class NavienSmartConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
 
-class NavienSmartOptionsFlow(OptionsFlow):
+class NavienSmartOptionsFlow(OptionsFlowWithReload):
     """Select cloud heating entities and separate air monitors, or configure a mat's name and
     custom programs.
     """
@@ -293,7 +381,7 @@ class NavienSmartOptionsFlow(OptionsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Store the selections; the entry's update listener then reloads it.
+        """Store the selections; Home Assistant reloads changed options.
 
         The stored lists are suggested values, not defaults: voluptuous fills a default in
         when the field is omitted, and an omitted field has to clear the selection.

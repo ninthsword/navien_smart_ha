@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import logging
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
@@ -21,9 +21,9 @@ from .ble_mat.setup import (
     async_setup_mat_entry,
     async_unload_mat_entry,
 )
-from .const import CONF_HOME_SEQ
+from .const import CONF_HOME_SEQ, DOMAIN
 from .coordinator import NavienSmartCoordinator
-from .entity import airone_device_metadata
+from .entity import airone_device_metadata, airone_monitor_id
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -97,7 +97,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: NavienSmartConfigEntry) 
     # Subscribe only once the entities exist.
     await coordinator.async_start_mqtt()
     entry.async_on_unload(coordinator.async_stop_mqtt)
-    entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
     return True
 
 
@@ -113,5 +112,23 @@ async def async_remove_entry(hass: HomeAssistant, entry: NavienSmartConfigEntry)
         await async_remove_mat_entry(hass, entry)
 
 
-async def _async_reload_entry(hass: HomeAssistant, entry: NavienSmartConfigEntry) -> None:
-    await hass.config_entries.async_reload(entry.entry_id)
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, config_entry: NavienSmartConfigEntry, device_entry: dr.DeviceEntry
+) -> bool:
+    """Allow removal only when a loaded entry no longer reports the device."""
+    if config_entry.state is not ConfigEntryState.LOADED:
+        return False
+    if is_mat_entry(config_entry):
+        return (DOMAIN, config_entry.runtime_data.address) not in device_entry.identifiers
+
+    coordinator = config_entry.runtime_data
+    active_identifiers = {
+        (DOMAIN, device_id)
+        for device_id in (*coordinator.data, *coordinator.airone, *coordinator.boilers)
+    }
+    active_identifiers.update(
+        (DOMAIN, airone_monitor_id(airone.device_id, monitor))
+        for airone in coordinator.airone.values()
+        for monitor in airone.air_monitors
+    )
+    return active_identifiers.isdisjoint(device_entry.identifiers)
