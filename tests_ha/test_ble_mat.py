@@ -4186,3 +4186,15 @@ async def test_disable_during_power_command(
     with pytest.raises(HomeAssistantError, match=connection.ERROR_NO_LINK):
         await power
     assert len(mat.controls()) == 1
+
+
+async def test_remove_device_bluetooth_mat(hass: HomeAssistant, mat: FakeMat) -> None:
+    from custom_components.navien_smarthome import async_remove_config_entry_device
+
+    entry = await setup_mat(hass, mat)
+    assert not await async_remove_config_entry_device(hass, entry, mat_device(hass, entry))
+    stale = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, "retired")}
+    )
+    assert await async_remove_config_entry_device(hass, entry, stale)
+    assert await hass.config_entries.async_unload(entry.entry_id)

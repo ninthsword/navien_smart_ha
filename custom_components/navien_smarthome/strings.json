@@ -41,6 +41,21 @@
         "data": {
           "password": "비밀번호"
         }
+      },
+      "reconfigure": {
+        "title": "나비엔 스마트 재구성",
+        "description": "기존 계정으로 로그인해 로그인 정보를 변경하거나 다른 공간을 선택하세요.",
+        "data": {
+          "username": "아이디",
+          "password": "비밀번호"
+        }
+      },
+      "reconfigure_home": {
+        "title": "공간 선택",
+        "description": "이 항목에 연결할 공간을 선택하세요.",
+        "data": {
+          "home_seq": "공간"
+        }
       }
     },
     "error": {
@@ -48,7 +63,8 @@
       "cannot_connect": "나비엔 서버에 연결하지 못했습니다.",
       "mat_refused": "매트가 등록을 거부했습니다. 페어링 모드를 다시 시작한 뒤 시도해 주세요.",
       "mat_no_status": "매트가 상태를 보내지 않았습니다. 다시 시도해 주세요.",
-      "mat_connect_failed": "매트에 연결하지 못했습니다. 앱을 닫았는지 확인하고 다시 시도해 주세요."
+      "mat_connect_failed": "매트에 연결하지 못했습니다. 앱을 닫았는지 확인하고 다시 시도해 주세요.",
+      "invalid_home": "목록에서 공간을 선택해 주세요."
     },
     "abort": {
       "already_configured": "이미 등록된 계정 또는 매트입니다.",
@@ -56,14 +72,18 @@
       "no_devices": "연결할 수 있는 블루투스 매트를 찾지 못했습니다. 앱을 닫고 매트가 켜져 있는지 확인해 주세요.",
       "bluetooth_unavailable": "Home Assistant의 블루투스 기능을 사용할 수 없습니다.",
       "single_mat": "1인용(일체형) 매트는 아직 추가할 수 없습니다. 좌우 분리형만 지원합니다.",
-      "bluetooth_reauth_unsupported": "다시 로그인할 수 없는 블루투스 매트입니다. 연결에 문제가 있으면 매트를 삭제한 뒤 다시 등록해 주세요."
+      "bluetooth_reauth_unsupported": "다시 로그인할 수 없는 블루투스 매트입니다. 연결에 문제가 있으면 매트를 삭제한 뒤 다시 등록해 주세요.",
+      "reconfigure_successful": "구성을 변경했습니다.",
+      "unique_id_mismatch": "처음 등록한 계정으로 로그인해 주세요.",
+      "bluetooth_reconfigure_unsupported": "블루투스 온수매트는 재구성을 지원하지 않습니다.",
+      "already_in_progress": "이미 구성을 진행 중입니다."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "난방 펌프 추정",
-        "description": "보일러는 펌프 상태를 보내지 않으므로, 여기서 고른 온도조절기의 동작 상태로 난방 펌프 가동을 추정합니다.",
+        "title": "난방 펌프와 공기질측정기",
+        "description": "난방 펌프 가동을 추정할 온도조절기와 별도 공기질측정기를 사용하는 환기청정기를 선택하세요.",
         "data": {
           "heating_entities": "난방 가동 엔티티",
           "separate_air_monitors": "별도 공기질측정기 사용"

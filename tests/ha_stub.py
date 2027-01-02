@@ -64,6 +64,7 @@ stub(
     ConfigFlowResult=dict,
     ConfigEntryState=enum(LOADED="loaded"),
     OptionsFlow=Base,
+    OptionsFlowWithReload=Base,
 )
 stub(
     "homeassistant.const",
@@ -136,7 +137,7 @@ stub("homeassistant.helpers.debounce", Debouncer=Base)
 stub(
     "homeassistant.helpers.aiohttp_client",
     async_get_clientsession=lambda *a, **k: None,
-    async_create_clientsession=lambda *a, **k: None,
+    async_create_clientsession=lambda *a, **k: types.SimpleNamespace(detach=lambda: None),
 )
 stub("homeassistant.helpers.typing", ConfigType=dict)
 stub(
@@ -156,6 +157,8 @@ stub(
 stub(
     "homeassistant.helpers.selector",
     TextSelector=Base,
+    TextSelectorConfig=dict,
+    TextSelectorType=enum(TEXT="text", PASSWORD="password"),
     SelectSelector=Base,
     SelectOptionDict=dict,
     SelectSelectorConfig=dict,

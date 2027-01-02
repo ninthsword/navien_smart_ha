@@ -744,6 +744,7 @@ async def test_controller_entries_of_an_absent_device_stay(
 
     cloud.devices = [airone_raw(FIRST, 2)]
     switch_on(hass, config_entry)
+    assert await hass.config_entries.async_reload(config_entry.entry_id)
     await hass.async_block_till_done()
 
     assert entity_of(hass, f"{FIRST}_controller_temperature") is None

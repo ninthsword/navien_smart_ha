@@ -12,6 +12,8 @@ from homeassistant.helpers import entity_registry as er
 from ..const import DOMAIN
 from .connection import MatConnection, async_remove_store
 
+NavienMatConfigEntry = ConfigEntry[MatConnection]
+
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
@@ -23,7 +25,7 @@ PLATFORMS: list[Platform] = [
 ]
 
 
-async def async_setup_mat_entry(hass: HomeAssistant, entry: ConfigEntry[Any]) -> bool:
+async def async_setup_mat_entry(hass: HomeAssistant, entry: NavienMatConfigEntry) -> bool:
     """Set up the entities, then start the link in the background."""
     conn = MatConnection(hass, entry)
     await conn.async_load()
@@ -39,25 +41,20 @@ async def async_setup_mat_entry(hass: HomeAssistant, entry: ConfigEntry[Any]) ->
             registry.async_remove(entity.entity_id)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     conn.async_start()
-    entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
     return True
 
 
-async def _async_reload_entry(hass: HomeAssistant, entry: ConfigEntry[Any]) -> None:
-    await hass.config_entries.async_reload(entry.entry_id)
-
-
-async def async_unload_mat_entry(hass: HomeAssistant, entry: ConfigEntry[Any]) -> bool:
+async def async_unload_mat_entry(hass: HomeAssistant, entry: NavienMatConfigEntry) -> bool:
     """Always disconnect, whatever the platforms report."""
     await entry.runtime_data.async_stop()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
-async def async_remove_mat_entry(hass: HomeAssistant, entry: ConfigEntry[Any]) -> None:
+async def async_remove_mat_entry(hass: HomeAssistant, entry: NavienMatConfigEntry) -> None:
     await async_remove_store(hass, entry.entry_id)
 
 
-def mat_diagnostics(entry: ConfigEntry[Any]) -> dict[str, Any]:
+def mat_diagnostics(entry: NavienMatConfigEntry) -> dict[str, Any]:
     """Holds no address and no id."""
     conn: MatConnection = entry.runtime_data
     return conn.diagnostics()

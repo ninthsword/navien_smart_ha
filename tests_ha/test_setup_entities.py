@@ -14,7 +14,7 @@ from .conftest import entity_id_for_unique_id
 from .devices import make_airone
 
 
-async def test_setup_unload_and_reload_listener(
+async def test_setup_options_reload_and_unload(
     hass: HomeAssistant, loaded_entry
 ) -> None:
     """The entry loads, reloads on an update, and unloads all platforms."""
@@ -23,11 +23,13 @@ async def test_setup_unload_and_reload_listener(
     assert loaded_entry.runtime_data.airone
     assert loaded_entry.runtime_data.boilers
 
+    assert not loaded_entry.update_listeners
     with patch.object(
-        hass.config_entries, "async_reload", new=AsyncMock()
+        hass.config_entries, "async_reload", wraps=hass.config_entries.async_reload
     ) as reload_entry:
-        hass.config_entries.async_update_entry(
-            loaded_entry, data={**loaded_entry.data, "password": "changed"}
+        flow = await hass.config_entries.options.async_init(loaded_entry.entry_id)
+        await hass.config_entries.options.async_configure(
+            flow["flow_id"], {"heating_entities": ["climate.test"]}
         )
         await hass.async_block_till_done()
         reload_entry.assert_awaited_once_with(loaded_entry.entry_id)
@@ -350,3 +352,25 @@ async def test_airone_registered_after_setup_waits_for_a_reload(
     del coordinator.airone["AIRONE002"]
 
     assert _air_unique_ids(hass, loaded_entry.entry_id) == ["AIRONE001_air_co2"]
+
+
+async def test_remove_device_only_when_stale(hass, monitored_entry, devices):
+    from homeassistant.helpers import device_registry as dr
+
+    from custom_components.navien_smarthome import async_remove_config_entry_device
+    from custom_components.navien_smarthome.const import DOMAIN
+
+    entry, (_, child, _, _) = monitored_entry
+    registry = dr.async_get(hass)
+    for device in devices:
+        active = registry.async_get_or_create(
+            config_entry_id=entry.entry_id, identifiers={(DOMAIN, device.device_id)}
+        )
+        assert not await async_remove_config_entry_device(hass, entry, active)
+    assert not await async_remove_config_entry_device(hass, entry, child)
+    stale = registry.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, "retired")}
+    )
+    assert await async_remove_config_entry_device(hass, entry, stale)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert not await async_remove_config_entry_device(hass, entry, stale)

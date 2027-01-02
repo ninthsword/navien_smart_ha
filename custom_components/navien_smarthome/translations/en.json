@@ -41,6 +41,21 @@
         "data": {
           "password": "Password"
         }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Navien Smart",
+        "description": "Sign in with the same account to update your login details or choose another home.",
+        "data": {
+          "username": "ID",
+          "password": "Password"
+        }
+      },
+      "reconfigure_home": {
+        "title": "Choose a home",
+        "description": "Choose the home to use for this entry.",
+        "data": {
+          "home_seq": "Space"
+        }
       }
     },
     "error": {
@@ -48,7 +63,8 @@
       "cannot_connect": "Could not reach the Navien server.",
       "mat_refused": "The mat refused registration. Restart pairing mode and try again.",
       "mat_no_status": "The mat sent no status. Try again.",
-      "mat_connect_failed": "Could not connect to the mat. Make sure the app is closed and try again."
+      "mat_connect_failed": "Could not connect to the mat. Make sure the app is closed and try again.",
+      "invalid_home": "Choose a home from the list."
     },
     "abort": {
       "already_configured": "This account or mat is already configured.",
@@ -56,14 +72,18 @@
       "no_devices": "No Bluetooth mat was found. Close the app and make sure the mat is on.",
       "bluetooth_unavailable": "Home Assistant's Bluetooth integration is unavailable.",
       "single_mat": "Single mats cannot be added yet; only left-right split mats are supported.",
-      "bluetooth_reauth_unsupported": "A Bluetooth mat has no account to log in to. If it cannot connect, remove the mat and register it again."
+      "bluetooth_reauth_unsupported": "A Bluetooth mat has no account to log in to. If it cannot connect, remove the mat and register it again.",
+      "reconfigure_successful": "Configuration updated.",
+      "unique_id_mismatch": "Sign in with the account originally used for this entry.",
+      "bluetooth_reconfigure_unsupported": "Bluetooth mats do not support reconfiguration.",
+      "already_in_progress": "Configuration is already in progress."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Heating pump estimate",
-        "description": "The boiler reports no pump state, so the heating pump is estimated from the action of the thermostats selected here.",
+        "title": "Heating pump and air monitors",
+        "description": "Choose thermostats to estimate heating pump activity and ventilators that use a separate air monitor.",
         "data": {
           "heating_entities": "Heating entities",
           "separate_air_monitors": "Uses a separate air monitor"

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any, TypeVar
 
@@ -270,6 +270,11 @@ class BoilerHeatingPumpEntity(BoilerEntity):
         return False if readable else None
 
 
+def airone_monitor_id(device_id: str, monitor: Mapping[str, Any]) -> str:
+    """Return the registry identifier for a linked air monitor."""
+    return str(monitor.get("deviceId") or f"{device_id}_airmonitor")
+
+
 class AironeMonitorEntity(CoordinatorEntity[NavienSmartCoordinator]):
     """Base for the air monitor (the air-quality sensor unit) entities.
 
@@ -291,7 +296,7 @@ class AironeMonitorEntity(CoordinatorEntity[NavienSmartCoordinator]):
     ) -> None:
         super().__init__(coordinator)
         self._device_id = device.device_id
-        monitor_id = str(monitor.get("deviceId") or f"{device.device_id}_airmonitor")
+        monitor_id = airone_monitor_id(device.device_id, monitor)
         self._monitor_id = monitor_id
 
         model_code = monitor.get("modelCode")
