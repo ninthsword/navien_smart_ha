@@ -413,6 +413,8 @@ def test_catalogs() -> None:
                 compare(left[key], right[key])
         else:
             assert "~" not in left and "~" not in right
+            assert not re.search(r"'[^']*\{\w+\}[^']*'", left)
+            assert not re.search(r"'[^']*\{\w+\}[^']*'", right)
             assert sorted(re.findall(r"{\w+}", left)) == sorted(re.findall(r"{\w+}", right))
 
     compare(STRINGS, KOREAN)

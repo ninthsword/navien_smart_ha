@@ -275,7 +275,7 @@ class NavienSmartThermostat(NavienSmartEntity, ClimateEntity):
         hvac_mode = kwargs.get(ATTR_HVAC_MODE)
         if hvac_mode is not None and hvac_mode not in self.hvac_modes:
             raise ServiceValidationError(
-                f"이 매트는 지금 '{hvac_mode}' 모드를 지원하지 않습니다",
+                f"이 매트는 지금 {hvac_mode} 모드를 지원하지 않습니다",
                 translation_domain=DOMAIN,
                 translation_key="mat_unsupported_hvac_mode",
                 translation_placeholders={"mode": str(hvac_mode)},
@@ -452,7 +452,7 @@ class NavienBoilerThermostat(BoilerEntity, ClimateEntity):
         hvac_mode = kwargs.get(ATTR_HVAC_MODE)
         if hvac_mode is not None and hvac_mode not in self.hvac_modes:
             raise ServiceValidationError(
-                f"이 보일러는 '{hvac_mode}' 모드를 지원하지 않습니다",
+                f"이 보일러는 {hvac_mode} 모드를 지원하지 않습니다",
                 translation_domain=DOMAIN,
                 translation_key="boiler_unsupported_hvac_mode",
                 translation_placeholders={"mode": str(hvac_mode)},

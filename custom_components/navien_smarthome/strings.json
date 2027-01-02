@@ -499,10 +499,10 @@
   },
   "exceptions": {
     "mat_unsupported_hvac_mode": {
-      "message": "This mat does not currently support '{mode}' mode."
+      "message": "This mat does not currently support {mode} mode."
     },
     "boiler_unsupported_hvac_mode": {
-      "message": "This boiler does not support '{mode}' mode."
+      "message": "This boiler does not support {mode} mode."
     },
     "boiler_mqtt_not_ready": {
       "message": "Cannot send the command because the boiler MQTT connection is not ready."
@@ -520,7 +520,7 @@
       "message": "Turn on the mat before changing the temperature."
     },
     "ble_mat_unsupported_mode": {
-      "message": "This mat does not support '{mode}' mode."
+      "message": "This mat does not support {mode} mode."
     },
     "ble_mat_not_heating": {
       "message": "This action is only available while the mat is heating."
