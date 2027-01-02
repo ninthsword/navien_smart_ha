@@ -764,11 +764,20 @@ class MatConnection:
             if hvac_mode == HVAC_OFF:
                 return _side_off_intent(status, side)
             if hvac_mode not in (None, HVAC_HEAT):
-                raise ServiceValidationError(ERROR_UNSUPPORTED_MODE.format(mode=hvac_mode))
+                raise ServiceValidationError(
+                    ERROR_UNSUPPORTED_MODE.format(mode=hvac_mode),
+                    translation_domain=DOMAIN,
+                    translation_key="ble_mat_unsupported_mode",
+                    translation_placeholders={"mode": str(hvac_mode)},
+                )
             if status.state is MatState.HEATING:
                 return _side_temperature_intent(status, side, target)
             if hvac_mode is None:
-                raise ServiceValidationError(ERROR_OFF_TEMPERATURE)
+                raise ServiceValidationError(
+                    ERROR_OFF_TEMPERATURE,
+                    translation_domain=DOMAIN,
+                    translation_key="ble_mat_off_temperature",
+                )
             return _power_on_intent(stored, side, target)
 
         await self._async_command(decide)
@@ -778,7 +787,12 @@ class MatConnection:
             if hvac_mode == HVAC_OFF:
                 return _side_off_intent(status, side)
             if hvac_mode != HVAC_HEAT:
-                raise ServiceValidationError(ERROR_UNSUPPORTED_MODE.format(mode=hvac_mode))
+                raise ServiceValidationError(
+                    ERROR_UNSUPPORTED_MODE.format(mode=hvac_mode),
+                    translation_domain=DOMAIN,
+                    translation_key="ble_mat_unsupported_mode",
+                    translation_placeholders={"mode": str(hvac_mode)},
+                )
             if status.state is MatState.HEATING:
                 return _side_on_intent(status, stored, side)
             return _power_on_intent(stored, side, None)
@@ -842,7 +856,11 @@ class MatConnection:
             self._require_generation(generation)
             status = self.status
             if status is None:
-                raise HomeAssistantError(ERROR_NO_LINK)
+                raise HomeAssistantError(
+                    ERROR_NO_LINK,
+                    translation_domain=DOMAIN,
+                    translation_key="ble_mat_no_link",
+                )
             intent = _on_reservation_intent(status, None, 0)
             if intent is None:
                 return
@@ -852,13 +870,21 @@ class MatConnection:
                 for _ in range(SEND_ATTEMPTS):
                     status = self.status
                     if status is None:
-                        raise HomeAssistantError(ERROR_NO_LINK)
+                        raise HomeAssistantError(
+                            ERROR_NO_LINK,
+                            translation_domain=DOMAIN,
+                            translation_key="ble_mat_no_link",
+                        )
                     if await self._async_send_and_confirm(
                         intent.send(status), received, generation=generation
                     ):
                         break
                 else:
-                    raise HomeAssistantError(ERROR_UNCONFIRMED)
+                    raise HomeAssistantError(
+                        ERROR_UNCONFIRMED,
+                        translation_domain=DOMAIN,
+                        translation_key="ble_mat_unconfirmed",
+                    )
             finally:
                 self._since_send = None
 
@@ -872,12 +898,24 @@ class MatConnection:
             for _ in range(SEND_ATTEMPTS):
                 status = self.status
                 if status is None:
-                    raise HomeAssistantError(ERROR_NO_LINK)
+                    raise HomeAssistantError(
+                        ERROR_NO_LINK,
+                        translation_domain=DOMAIN,
+                        translation_key="ble_mat_no_link",
+                    )
                 if off.holds is not None and not off.holds(status):
-                    raise HomeAssistantError(ERROR_UNCONFIRMED)
+                    raise HomeAssistantError(
+                        ERROR_UNCONFIRMED,
+                        translation_domain=DOMAIN,
+                        translation_key="ble_mat_unconfirmed",
+                    )
                 if await self._async_send_and_confirm(off.send(status), generation=generation):
                     return
-            raise HomeAssistantError(ERROR_UNCONFIRMED)
+            raise HomeAssistantError(
+                ERROR_UNCONFIRMED,
+                translation_domain=DOMAIN,
+                translation_key="ble_mat_unconfirmed",
+            )
 
     async def async_set_sleep(self, on: bool) -> None:
         await self._async_command(
@@ -896,7 +934,11 @@ class MatConnection:
     async def async_set_custom_sleep(self, on: bool) -> None:
         if not on and self.status is None:
             if self.display_status is not None:
-                raise HomeAssistantError(ERROR_NO_LINK)
+                raise HomeAssistantError(
+                    ERROR_NO_LINK,
+                    translation_domain=DOMAIN,
+                    translation_key="ble_mat_no_link",
+                )
             return
         await self._async_command(
             lambda status, _stored: _custom_sleep_intent(
@@ -911,10 +953,18 @@ class MatConnection:
             self._require_generation(generation)
             status = self.status
             if status is None:
-                raise HomeAssistantError(ERROR_NO_LINK)
+                raise HomeAssistantError(
+                    ERROR_NO_LINK,
+                    translation_domain=DOMAIN,
+                    translation_key="ble_mat_no_link",
+                )
             temperature = round_half_up(value)
             if not status.is_valid_target(temperature):
-                raise ServiceValidationError(ERROR_RESERVATION_TEMPERATURE)
+                raise ServiceValidationError(
+                    ERROR_RESERVATION_TEMPERATURE,
+                    translation_domain=DOMAIN,
+                    translation_key="ble_mat_reservation_temperature",
+                )
             self.on_reservation_temperature = temperature
             self._store.async_delay_save(self._payload, 1)
             self._publish()
@@ -944,15 +994,27 @@ class MatConnection:
                 for _ in range(SEND_ATTEMPTS):
                     status = self.status
                     if status is None:
-                        raise HomeAssistantError(ERROR_NO_LINK)
+                        raise HomeAssistantError(
+                            ERROR_NO_LINK,
+                            translation_domain=DOMAIN,
+                            translation_key="ble_mat_no_link",
+                        )
                     if (
                         intent is not None
                         and intent.holds is not None
                         and not intent.holds(status)
                     ):
-                        raise HomeAssistantError(ERROR_UNCONFIRMED)
+                        raise HomeAssistantError(
+                            ERROR_UNCONFIRMED,
+                            translation_domain=DOMAIN,
+                            translation_key="ble_mat_unconfirmed",
+                        )
                     if status.state is MatState.OTHER and not allow_other:
-                        raise ServiceValidationError(ERROR_OTHER_MODE)
+                        raise ServiceValidationError(
+                            ERROR_OTHER_MODE,
+                            translation_domain=DOMAIN,
+                            translation_key="ble_mat_other_mode",
+                        )
                     if intent is None:
                         intent = decide(status, stored)
                         if intent is None:
@@ -965,11 +1027,19 @@ class MatConnection:
                         intent = intent.following
                         break
                 else:
-                    raise HomeAssistantError(ERROR_UNCONFIRMED)
+                    raise HomeAssistantError(
+                        ERROR_UNCONFIRMED,
+                        translation_domain=DOMAIN,
+                        translation_key="ble_mat_unconfirmed",
+                    )
 
     def _require_generation(self, generation: int) -> None:
         if generation != self._generation:
-            raise HomeAssistantError(ERROR_NO_LINK)
+            raise HomeAssistantError(
+                ERROR_NO_LINK,
+                translation_domain=DOMAIN,
+                translation_key="ble_mat_no_link",
+            )
 
     async def _async_send_and_confirm(
         self, send: _Send, cancel_received: list[MatStatus] | None = None,
@@ -1202,7 +1272,11 @@ def _off_intent(
     if status.state is MatState.OFF:
         return None
     if not _can_power_off(status):
-        raise ServiceValidationError(ERROR_OTHER_MODE)
+        raise ServiceValidationError(
+            ERROR_OTHER_MODE,
+            translation_domain=DOMAIN,
+            translation_key="ble_mat_other_mode",
+        )
     return _Intent(
         lambda latest: _Send(build_off_frame(latest), lambda s: s.state is MatState.OFF),
         holds if holds is not None else lambda s: s.state is MatState.OFF or _can_power_off(s),
@@ -1231,7 +1305,11 @@ def _off_reservation_intent(status: MatStatus, hours: int | None) -> _Intent | N
             lambda s: s.off_reservation_active,
         )
     if not _can_set_off_reservation(status, hours):
-        raise ServiceValidationError(ERROR_RESERVATION_STATE)
+        raise ServiceValidationError(
+            ERROR_RESERVATION_STATE,
+            translation_domain=DOMAIN,
+            translation_key="ble_mat_reservation_state",
+        )
     return _Intent(
         lambda latest: _Send(
             build_off_reservation_frame(latest, hours), lambda s: s.off_reservation_active,
@@ -1255,9 +1333,17 @@ def _on_reservation_intent(
             lambda s: s.on_reservation_active,
         )
     if status.mode != MODE_OFF or hours not in range(3, 13):
-        raise ServiceValidationError(ERROR_RESERVATION_STATE)
+        raise ServiceValidationError(
+            ERROR_RESERVATION_STATE,
+            translation_domain=DOMAIN,
+            translation_key="ble_mat_reservation_state",
+        )
     if not status.is_valid_target(temperature):
-        raise ServiceValidationError(ERROR_RESERVATION_TEMPERATURE)
+        raise ServiceValidationError(
+            ERROR_RESERVATION_TEMPERATURE,
+            translation_domain=DOMAIN,
+            translation_key="ble_mat_reservation_temperature",
+        )
     return _Intent(
         lambda latest: _Send(
             build_on_reservation_frame(latest, hours, temperature),
@@ -1304,9 +1390,17 @@ def _sleep_intent(
     if status.sleep_running:
         return None
     if not _can_start_sleep(status):
-        raise ServiceValidationError(ERROR_SLEEP_STATE)
+        raise ServiceValidationError(
+            ERROR_SLEEP_STATE,
+            translation_domain=DOMAIN,
+            translation_key="ble_mat_sleep_state",
+        )
     if not _sleep_targets_in_range(status):
-        raise ServiceValidationError(ERROR_SLEEP_TEMPERATURE)
+        raise ServiceValidationError(
+            ERROR_SLEEP_TEMPERATURE,
+            translation_domain=DOMAIN,
+            translation_key="ble_mat_sleep_temperature",
+        )
     left_on, right_on = status.selected_sides
     left = left_hours if left_on else 0xFF
     right = right_hours if right_on else 0xFF
@@ -1342,18 +1436,34 @@ def _custom_sleep_intent(
     if status.custom_sleep_running:
         return None
     if not status.has_extras or not _can_power_off(status) or not any(status.selected_sides):
-        raise ServiceValidationError(ERROR_CUSTOM_STATE)
+        raise ServiceValidationError(
+            ERROR_CUSTOM_STATE,
+            translation_domain=DOMAIN,
+            translation_key="ble_mat_custom_state",
+        )
     if program is None:
-        raise ServiceValidationError(ERROR_CUSTOM_PROGRAM)
+        raise ServiceValidationError(
+            ERROR_CUSTOM_PROGRAM,
+            translation_domain=DOMAIN,
+            translation_key="ble_mat_custom_program",
+        )
     if any(
         not status.is_valid_target(section["temperature"])
         for sections in (program["left"], program["right"])
         for section in sections
     ):
-        raise ServiceValidationError(ERROR_CUSTOM_TEMPERATURE)
+        raise ServiceValidationError(
+            ERROR_CUSTOM_TEMPERATURE,
+            translation_domain=DOMAIN,
+            translation_key="ble_mat_custom_temperature",
+        )
     left, right = status.selected_sides
     if (program["left"] and not left) or (program["right"] and not right):
-        raise ServiceValidationError(ERROR_CUSTOM_SIDE_OFF)
+        raise ServiceValidationError(
+            ERROR_CUSTOM_SIDE_OFF,
+            translation_domain=DOMAIN,
+            translation_key="ble_mat_custom_side_off",
+        )
     heat_type = (
         HEAT_BOTH
         if program["left"] and program["right"]
@@ -1440,13 +1550,21 @@ def _power_on_intent(
 
 def _require_heating(status: MatStatus) -> None:
     if status.state is not MatState.HEATING:
-        raise ServiceValidationError(ERROR_NOT_HEATING)
+        raise ServiceValidationError(
+            ERROR_NOT_HEATING,
+            translation_domain=DOMAIN,
+            translation_key="ble_mat_not_heating",
+        )
 
 
 def _lock_intent(status: MatStatus, locked: bool) -> _Intent | None:
     """Change the lock bit in the frame of the state the mat is in."""
     if status.state is not MatState.HEATING and status.mode != MODE_OFF:
-        raise ServiceValidationError(ERROR_LOCK_STATE)
+        raise ServiceValidationError(
+            ERROR_LOCK_STATE,
+            translation_domain=DOMAIN,
+            translation_key="ble_mat_lock_state",
+        )
     if status.lock == locked:
         return None
 
@@ -1528,7 +1646,11 @@ def _ion_care_period_intent(status: MatStatus, period: int) -> _Intent | None:
 def _match_intent(status: MatStatus, side: str) -> _Intent:
     """Set both sides to `side`'s target, whether or not they already match."""
     if not _side_on(status, side):
-        raise ServiceValidationError(ERROR_SIDE_OFF)
+        raise ServiceValidationError(
+            ERROR_SIDE_OFF,
+            translation_domain=DOMAIN,
+            translation_key="ble_mat_side_off",
+        )
     target = _target_of(status, side)
     confirmed = _confirms_heating(target, target)
     return _Intent(

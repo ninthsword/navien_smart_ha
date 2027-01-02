@@ -70,19 +70,19 @@ async def async_setup_entry(
         switches: list[SwitchEntity] = []
         if boiler.supports_feature("powerUse"):
             switches.append(BoilerPowerSwitch(coordinator, boiler))
-        for kind, feature_key, label, icon in (
-            ("fast_dhw", "fastDHWUse", "빠른온수", "mdi:water-boiler"),
+        for kind, feature_key, translation_key, icon in (
+            ("fast_dhw", "fastDHWUse", "boiler_fast_dhw", "mdi:water-boiler"),
             (
                 "smart_fast_dhw",
                 "smartFastDHWUse",
-                "빠른온수 스마트운전",
+                "boiler_smart_fast_dhw",
                 "mdi:auto-mode",
             ),
-            ("dhw_boost", "DHWBoostUse", "터보온수", "mdi:fire"),
+            ("dhw_boost", "DHWBoostUse", "boiler_dhw_boost", "mdi:fire"),
         ):
             if boiler.supports_feature(feature_key):
                 switches.append(
-                    BoilerFeatureSwitch(coordinator, boiler, kind, label, icon)
+                    BoilerFeatureSwitch(coordinator, boiler, kind, translation_key, icon)
                 )
         return switches
 
@@ -98,7 +98,7 @@ async def async_setup_entry(
 class BoilerPowerSwitch(BoilerEntity, SwitchEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
     """NR-67D power, the same control as the power button at the top of the app."""
 
-    _attr_name = "전원"
+    _attr_translation_key = "boiler_power"
     _attr_icon = "mdi:power"
 
     def __init__(self, coordinator: NavienSmartCoordinator, device: BoilerDevice) -> None:
@@ -131,12 +131,12 @@ class BoilerFeatureSwitch(BoilerEntity, SwitchEntity):  # pyright: ignore[report
         coordinator: NavienSmartCoordinator,
         device: BoilerDevice,
         kind: str,
-        label: str,
+        translation_key: str,
         icon: str,
     ) -> None:
         super().__init__(coordinator, device)
         self._kind = kind
-        self._attr_name = label
+        self._attr_translation_key = translation_key
         self._attr_icon = icon
         self._attr_unique_id = f"{device.device_id}_{kind}"
 
@@ -175,8 +175,7 @@ class NavienSmartPowerSwitch(NavienSmartEntity, SwitchEntity):  # pyright: ignor
     # their own names. This is the rule `tplink` uses: one per device takes the device name,
     # several keep their own.
     #
-    # `_attr_name` wins over `translation_key` (first line of `Entity._name_internal`). The
-    # translation entry stays because the Airone power switch still uses it.
+    # Both primary power switches use the device name without a translation key.
     _attr_name = None
     _attr_icon = "mdi:power"
 
@@ -229,7 +228,7 @@ class NavienSmartChildLockSwitch(NavienSmartEntity, SwitchEntity):  # pyright: i
     def __init__(self, coordinator: NavienSmartCoordinator, device: NavienDevice) -> None:
         super().__init__(coordinator, device)
         self._attr_unique_id = f"{device.device_id}_child_lock"
-        self._attr_name = "조작 잠금"
+        self._attr_translation_key = "child_lock"
 
     @property
     # HA declares a cached descriptor; retain dynamic property semantics.

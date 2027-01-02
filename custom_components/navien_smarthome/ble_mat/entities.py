@@ -157,7 +157,7 @@ class MatThermostat(_MatEntity, ClimateEntity):
 
     def __init__(self, conn: MatConnection, side: str) -> None:
         self._side = side
-        self._attr_name = "왼쪽" if side == SIDE_LEFT else "오른쪽"
+        self._attr_translation_key = "ble_mat_left" if side == SIDE_LEFT else "ble_mat_right"
         super().__init__(conn, f"{side}_thermostat")
 
     def _refresh(self) -> None:
@@ -217,7 +217,7 @@ class MatThermostat(_MatEntity, ClimateEntity):
 
 
 class MatModeSensor(_MatEntity, SensorEntity):
-    _attr_name = "운전 모드"
+    _attr_translation_key = "mat_mode"
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = [
         MODE_NAMES[1], MODE_NAMES[2], "켜짐 예약",
@@ -243,7 +243,7 @@ class MatReservationTimeSensor(_MatEntity, SensorEntity):
 
     def __init__(self, conn: MatConnection, on: bool) -> None:
         self._kind = "on" if on else "off"
-        self._attr_name = "켜짐 예약 실행 시각" if on else "꺼짐 예약 실행 시각"
+        self._attr_translation_key = "mat_on_reservation_time" if on else "mat_off_reservation_time"
         super().__init__(conn, f"{self._kind}_reservation_time")
 
     def _refresh(self) -> None:
@@ -262,7 +262,7 @@ class MatLinkSensor(_MatEntity, SensorEntity):
     """Stays available while the link is down: that is what it reports."""
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_name = "블루투스 상태"
+    _attr_translation_key = "mat_link"
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = LINK_STATES
 
@@ -275,7 +275,7 @@ class MatLinkSensor(_MatEntity, SensorEntity):
 
 
 class MatErrorSensor(_MatEntity, BinarySensorEntity):
-    _attr_name = "오류"
+    _attr_translation_key = "error"
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
 
     def __init__(self, conn: MatConnection) -> None:
@@ -288,7 +288,7 @@ class MatErrorSensor(_MatEntity, BinarySensorEntity):
 
 
 class MatWaterLevelSensor(_MatEntity, SensorEntity):
-    _attr_name = "수위"
+    _attr_translation_key = "mat_water_level"
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = list(WATER_LEVEL_NAMES.values())
 
@@ -304,7 +304,7 @@ class MatWaterLevelSensor(_MatEntity, SensorEntity):
 
 class MatErrorDetailSensor(_MatEntity, SensorEntity):
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_name = "오류 내용"
+    _attr_translation_key = "mat_error_detail"
 
     def __init__(self, conn: MatConnection) -> None:
         super().__init__(conn, "error_detail")
@@ -319,7 +319,7 @@ class MatErrorDetailSensor(_MatEntity, SensorEntity):
 
 
 class MatFastHeatMinutesSensor(_MatEntity, SensorEntity):
-    _attr_name = "빠른 난방 남은 시간"
+    _attr_translation_key = "mat_fast_heat_minutes"
     _attr_device_class = SensorDeviceClass.DURATION
     _attr_native_unit_of_measurement = UnitOfTime.MINUTES
     _needs_extras = True
@@ -341,7 +341,7 @@ class MatHeaterTemperatureSensor(_MatEntity, SensorEntity):
     along as an attribute for the same check.
     """
 
-    _attr_name = "히터 온도(미확인)"
+    _attr_translation_key = "mat_heater_temperature"
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
@@ -362,7 +362,7 @@ class MatHeaterTemperatureSensor(_MatEntity, SensorEntity):
 class MatHeaterRunningSensor(_MatEntity, BinarySensorEntity):
     """On while either side calls for heat: an estimate, as the thermostats' 난방 중."""
 
-    _attr_name = "히터 가동(추정)"
+    _attr_translation_key = "mat_heater_running"
     _attr_device_class = BinarySensorDeviceClass.RUNNING
 
     def __init__(self, conn: MatConnection) -> None:
@@ -375,7 +375,7 @@ class MatHeaterRunningSensor(_MatEntity, BinarySensorEntity):
 
 
 class MatIonCareRunningSensor(_MatEntity, BinarySensorEntity):
-    _attr_name = "이온케어 실행 중"
+    _attr_translation_key = "mat_ion_care_running"
     _needs_extras = True
 
     def __init__(self, conn: MatConnection) -> None:
@@ -394,7 +394,7 @@ class MatIonCareRunningSensor(_MatEntity, BinarySensorEntity):
 class MatEnableSwitch(_MatEntity, SwitchEntity):
     """Off drops the link so the phone app can reach the mat."""
 
-    _attr_name = "블루투스 사용"
+    _attr_translation_key = "mat_bluetooth_enabled"
 
     def __init__(self, conn: MatConnection) -> None:
         super().__init__(conn, "enabled")
@@ -413,7 +413,7 @@ class MatEnableSwitch(_MatEntity, SwitchEntity):
 class MatPowerSwitch(_MatEntity, SwitchEntity):
     """The whole mat's power; on returns to the last state."""
 
-    _attr_name = "전원"
+    _attr_translation_key = "mat_power"
 
     def __init__(self, conn: MatConnection) -> None:
         super().__init__(conn, "power")
@@ -431,7 +431,7 @@ class MatPowerSwitch(_MatEntity, SwitchEntity):
 
 
 class MatLockSwitch(_MatEntity, SwitchEntity):
-    _attr_name = "조작 잠금"
+    _attr_translation_key = "child_lock"
 
     def __init__(self, conn: MatConnection) -> None:
         super().__init__(conn, "lock")
@@ -449,7 +449,7 @@ class MatLockSwitch(_MatEntity, SwitchEntity):
 
 
 class MatFastHeatSwitch(_MatEntity, SwitchEntity):
-    _attr_name = "빠른 난방"
+    _attr_translation_key = "mat_fast_heat"
     _needs_extras = True
 
     def __init__(self, conn: MatConnection) -> None:
@@ -468,7 +468,7 @@ class MatFastHeatSwitch(_MatEntity, SwitchEntity):
 
 
 class MatSleepSwitch(_MatEntity, SwitchEntity):
-    _attr_name = "수면 모드"
+    _attr_translation_key = "mat_sleep"
 
     def __init__(self, conn: MatConnection) -> None:
         super().__init__(conn, "sleep")
@@ -486,7 +486,7 @@ class MatSleepSwitch(_MatEntity, SwitchEntity):
 
 
 class MatCustomSleepSwitch(_MatEntity, SwitchEntity):
-    _attr_name = "맞춤 수면"
+    _attr_translation_key = "mat_custom_sleep"
     _needs_extras = True
 
     def __init__(self, conn: MatConnection) -> None:
@@ -507,7 +507,7 @@ class MatCustomSleepSwitch(_MatEntity, SwitchEntity):
 class MatCustomProgramSelect(_MatEntity, SelectEntity):
     """Choose a stored program without sending anything to the mat."""
 
-    _attr_name = "맞춤 수면 프로그램"
+    _attr_translation_key = "mat_custom_program"
     _attr_options = PROGRAM_OPTIONS
     _needs_extras = True
 
@@ -527,7 +527,7 @@ class MatReservationSelect(_MatEntity, SelectEntity):
 
     def __init__(self, conn: MatConnection, on: bool) -> None:
         self._on = on
-        self._attr_name = "켜짐 예약" if on else "꺼짐 예약"
+        self._attr_translation_key = "mat_on_reservation" if on else "mat_off_reservation"
         super().__init__(conn, "on_reservation" if on else "off_reservation")
 
     def _refresh(self) -> None:
@@ -571,7 +571,7 @@ class MatSleepHoursSelect(_MatEntity, SelectEntity):
 
     def __init__(self, conn: MatConnection, side: str) -> None:
         self._side = side
-        self._attr_name = "왼쪽 수면 시간" if side == SIDE_LEFT else "오른쪽 수면 시간"
+        self._attr_translation_key = "mat_left_sleep_hours" if side == SIDE_LEFT else "mat_right_sleep_hours"
         super().__init__(conn, f"{side}_sleep_hours")
 
     def _refresh(self) -> None:
@@ -590,7 +590,7 @@ class MatSleepHoursSelect(_MatEntity, SelectEntity):
 
 
 class MatOnReservationTemperature(_MatEntity, NumberEntity):
-    _attr_name = "켜짐 예약 온도"
+    _attr_translation_key = "mat_on_reservation_temperature"
     _attr_device_class = NumberDeviceClass.TEMPERATURE
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
     _attr_native_step = 1
@@ -612,7 +612,7 @@ class MatOnReservationTemperature(_MatEntity, NumberEntity):
 
 
 class MatVolumeSelect(_MatEntity, SelectEntity):
-    _attr_name = "조작음"
+    _attr_translation_key = "ble_mat_volume"
     _attr_options = VOLUME_OPTIONS
 
     def __init__(self, conn: MatConnection) -> None:
@@ -630,7 +630,7 @@ class MatVolumeSelect(_MatEntity, SelectEntity):
 
 
 class MatIonCarePeriodSelect(_MatEntity, SelectEntity):
-    _attr_name = "이온케어 주기"
+    _attr_translation_key = "mat_ion_care_period"
     _attr_options = ION_CARE_PERIOD_OPTIONS
     _needs_extras = True
 
@@ -654,7 +654,7 @@ class MatIonCarePeriodSelect(_MatEntity, SelectEntity):
 
 
 class MatIonCareButton(_MatEntity, ButtonEntity):
-    _attr_name = "이온케어 실행"
+    _attr_translation_key = "mat_ion_care_run"
     _needs_extras = True
 
     def __init__(self, conn: MatConnection) -> None:
@@ -669,8 +669,8 @@ class MatMatchTemperatureButton(_MatEntity, ButtonEntity):
 
     def __init__(self, conn: MatConnection, side: str) -> None:
         self._side = side
-        self._attr_name = (
-            "왼쪽 온도로 맞추기" if side == SIDE_LEFT else "오른쪽 온도로 맞추기"
+        self._attr_translation_key = (
+            "mat_match_left_temperature" if side == SIDE_LEFT else "mat_match_right_temperature"
         )
         super().__init__(conn, f"{side}_match_temperature")
 

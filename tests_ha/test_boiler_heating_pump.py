@@ -36,6 +36,11 @@ Devices = tuple[NavienDevice, Any, BoilerDevice]
 StateSpec = tuple[str, dict[str, str]] | None
 
 
+@pytest.fixture(autouse=True)
+def korean_names(hass: HomeAssistant) -> None:
+    hass.config.language = "ko"
+
+
 def pump_id(hass: HomeAssistant) -> str:
     return entity_id_for_unique_id(
         hass, "binary_sensor", f"{BOILER_ID}_heating_pump_running"

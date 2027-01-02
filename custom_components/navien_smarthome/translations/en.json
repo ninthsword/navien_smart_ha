@@ -160,22 +160,331 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "mat_high_temp_warning": {
+        "name": "High temperature warning"
+      },
+      "error": {
+        "name": "Error"
+      },
+      "airone_air_data_missing": {
+        "name": "Air quality data missing"
+      },
+      "boiler_hot_water_running": {
+        "name": "Hot water in use"
+      },
+      "boiler_hot_water_sustained": {
+        "name": "Sustained hot water use"
+      },
+      "boiler_heating_pump_running": {
+        "name": "Heating pump running"
+      },
+      "mat_heater_running": {
+        "name": "Heater running (estimated)"
+      },
+      "mat_ion_care_running": {
+        "name": "Ion care running"
+      }
+    },
+    "button": {
+      "mat_ion_care_run": {
+        "name": "Run ion care"
+      },
+      "mat_match_left_temperature": {
+        "name": "Match left temperature"
+      },
+      "mat_match_right_temperature": {
+        "name": "Match right temperature"
+      }
+    },
+    "climate": {
+      "mat_heating": {
+        "name": "Heating"
+      },
+      "mat_left": {
+        "name": "Left"
+      },
+      "mat_right": {
+        "name": "Right"
+      },
+      "ble_mat_left": {
+        "name": "Left"
+      },
+      "ble_mat_right": {
+        "name": "Right"
+      },
+      "boiler_heating": {
+        "name": "Heating"
+      }
+    },
     "fan": {
       "airone_fan_control": {
         "name": "Fan control"
       }
     },
-    "switch": {
-      "power": {
-        "name": "Power"
+    "number": {
+      "airone_target_humidity": {
+        "name": "Target humidity"
+      },
+      "mat_on_reservation_temperature": {
+        "name": "On reservation temperature"
       }
     },
     "select": {
+      "mat_season": {
+        "name": "Season"
+      },
+      "mat_volume": {
+        "name": "Button sound volume"
+      },
+      "ble_mat_volume": {
+        "name": "Button sound"
+      },
+      "mat_level_single": {
+        "name": "Heating level"
+      },
+      "mat_level_left": {
+        "name": "Left level"
+      },
+      "mat_level_right": {
+        "name": "Right level"
+      },
+      "mat_level_zone": {
+        "name": "{zone} level"
+      },
       "airone_mode": {
         "name": "Mode"
       },
       "airone_fan": {
         "name": "Fan"
+      },
+      "mat_custom_program": {
+        "name": "Custom sleep program"
+      },
+      "mat_on_reservation": {
+        "name": "On reservation"
+      },
+      "mat_off_reservation": {
+        "name": "Off reservation"
+      },
+      "mat_left_sleep_hours": {
+        "name": "Left sleep duration"
+      },
+      "mat_right_sleep_hours": {
+        "name": "Right sleep duration"
+      },
+      "mat_ion_care_period": {
+        "name": "Ion care interval"
+      }
+    },
+    "sensor": {
+      "boiler_operating_state": {
+        "name": "Operating state"
+      },
+      "boiler_operating_mode": {
+        "name": "Operating mode"
+      },
+      "boiler_indoor_temperature": {
+        "name": "Indoor temperature"
+      },
+      "boiler_supply_temperature": {
+        "name": "Heating supply temperature"
+      },
+      "boiler_return_temperature": {
+        "name": "Heating return temperature"
+      },
+      "boiler_hot_water_temperature": {
+        "name": "Hot water temperature"
+      },
+      "boiler_ondol_target_temperature": {
+        "name": "Floor heating target temperature"
+      },
+      "boiler_hot_water_target_temperature": {
+        "name": "Hot water target temperature"
+      },
+      "boiler_outside_temperature": {
+        "name": "Outdoor temperature"
+      },
+      "boiler_hot_water_flow_rate": {
+        "name": "Hot water minimum operating flow"
+      },
+      "boiler_heating_flow_rate": {
+        "name": "Heating flow"
+      },
+      "boiler_heating_circulation_flow": {
+        "name": "Heating circulation flow"
+      },
+      "boiler_wifi_rssi": {
+        "name": "Wi-Fi signal"
+      },
+      "boiler_fault_bits": {
+        "name": "Status bits {index}"
+      },
+      "boiler_heating_intensity": {
+        "name": "Heating intensity"
+      },
+      "boiler_reservation": {
+        "name": "Schedule"
+      },
+      "boiler_indoor_humidity": {
+        "name": "Indoor humidity"
+      },
+      "boiler_operation_mode_code": {
+        "name": "Operating mode code"
+      },
+      "error_code": {
+        "name": "Error code"
+      },
+      "boiler_monthly_gas_usage": {
+        "name": "Monthly gas usage"
+      },
+      "boiler_yesterday_gas_usage": {
+        "name": "Yesterday gas usage"
+      },
+      "operating_state": {
+        "name": "Operating state"
+      },
+      "airone_air_pm1": {
+        "name": "PM1.0"
+      },
+      "airone_air_pm25": {
+        "name": "PM2.5"
+      },
+      "airone_air_pm10": {
+        "name": "PM10"
+      },
+      "airone_air_co2": {
+        "name": "Carbon dioxide"
+      },
+      "airone_air_tvoc": {
+        "name": "VOCs"
+      },
+      "airone_air_radon": {
+        "name": "Radon"
+      },
+      "airone_air_temperature": {
+        "name": "Temperature"
+      },
+      "airone_air_humidity": {
+        "name": "Humidity"
+      },
+      "airone_air_total": {
+        "name": "Overall air quality"
+      },
+      "airone_air_monitor_temperature": {
+        "name": "Air monitor temperature"
+      },
+      "airone_air_monitor_humidity": {
+        "name": "Air monitor humidity"
+      },
+      "airone_controller_temperature": {
+        "name": "Controller temperature"
+      },
+      "airone_controller_humidity": {
+        "name": "Controller humidity"
+      },
+      "airone_legacy_radon_stage": {
+        "name": "Radon stage"
+      },
+      "airone_legacy_filter_used_time": {
+        "name": "Filter usage time"
+      },
+      "airone_legacy_filter_clean_alarm": {
+        "name": "Filter clean alert"
+      },
+      "airone_legacy_hepa_filter_clean_alarm": {
+        "name": "HEPA filter clean alert"
+      },
+      "airone_legacy_deep_sleep_mode": {
+        "name": "Sleep operation"
+      },
+      "airone_legacy_bypass_operation": {
+        "name": "Bypass operation"
+      },
+      "airone_legacy_connected_sensing_box": {
+        "name": "Sensing box connected"
+      },
+      "airone_legacy_set_operation_mode": {
+        "name": "Selected operating mode"
+      },
+      "airone_legacy_odu_operation_mode": {
+        "name": "Outdoor unit operating mode"
+      },
+      "airone_legacy_set_air_volume": {
+        "name": "Selected fan speed"
+      },
+      "airone_legacy_actual_air_volume": {
+        "name": "Actual fan speed"
+      },
+      "airone_legacy_error_state": {
+        "name": "Error state"
+      },
+      "airone_filter_single": {
+        "name": "Filter remaining"
+      },
+      "airone_filter_indexed": {
+        "name": "Filter {index} remaining"
+      },
+      "mat_mode": {
+        "name": "Operating mode"
+      },
+      "mat_on_reservation_time": {
+        "name": "On reservation time"
+      },
+      "mat_off_reservation_time": {
+        "name": "Off reservation time"
+      },
+      "mat_link": {
+        "name": "Bluetooth status"
+      },
+      "mat_water_level": {
+        "name": "Water level"
+      },
+      "mat_error_detail": {
+        "name": "Error detail"
+      },
+      "mat_fast_heat_minutes": {
+        "name": "Fast heat remaining time"
+      },
+      "mat_heater_temperature": {
+        "name": "Heater temperature (unconfirmed)"
+      }
+    },
+    "switch": {
+      "boiler_power": {
+        "name": "Power"
+      },
+      "boiler_fast_dhw": {
+        "name": "Fast hot water"
+      },
+      "boiler_smart_fast_dhw": {
+        "name": "Smart fast hot water"
+      },
+      "boiler_dhw_boost": {
+        "name": "Turbo hot water"
+      },
+      "child_lock": {
+        "name": "Control lock"
+      },
+      "mat_bluetooth_enabled": {
+        "name": "Use Bluetooth"
+      },
+      "mat_power": {
+        "name": "Power"
+      },
+      "mat_fast_heat": {
+        "name": "Fast heat"
+      },
+      "mat_sleep": {
+        "name": "Sleep mode"
+      },
+      "mat_custom_sleep": {
+        "name": "Custom sleep"
+      }
+    },
+    "water_heater": {
+      "boiler_hot_water": {
+        "name": "Hot water"
       }
     }
   },
@@ -186,6 +495,65 @@
         "2": "Program 2",
         "3": "Program 3"
       }
+    }
+  },
+  "exceptions": {
+    "mat_unsupported_hvac_mode": {
+      "message": "This mat does not currently support '{mode}' mode."
+    },
+    "boiler_unsupported_hvac_mode": {
+      "message": "This boiler does not support '{mode}' mode."
+    },
+    "boiler_mqtt_not_ready": {
+      "message": "Cannot send the command because the boiler MQTT connection is not ready."
+    },
+    "ble_mat_no_link": {
+      "message": "The Bluetooth mat is not connected."
+    },
+    "ble_mat_other_mode": {
+      "message": "The mat cannot be controlled while another mode, such as sleep mode, is active."
+    },
+    "ble_mat_unconfirmed": {
+      "message": "The mat did not confirm the command."
+    },
+    "ble_mat_off_temperature": {
+      "message": "Turn on the mat before changing the temperature."
+    },
+    "ble_mat_unsupported_mode": {
+      "message": "This mat does not support '{mode}' mode."
+    },
+    "ble_mat_not_heating": {
+      "message": "This action is only available while the mat is heating."
+    },
+    "ble_mat_lock_state": {
+      "message": "The control lock cannot be changed in the current state."
+    },
+    "ble_mat_side_off": {
+      "message": "Turn on this side first."
+    },
+    "ble_mat_reservation_state": {
+      "message": "This reservation cannot be set in the current state."
+    },
+    "ble_mat_reservation_temperature": {
+      "message": "The scheduled start temperature is outside the mat's temperature range."
+    },
+    "ble_mat_sleep_state": {
+      "message": "Sleep mode cannot start in the current state."
+    },
+    "ble_mat_sleep_temperature": {
+      "message": "Set a suitable sleep temperature before starting sleep mode."
+    },
+    "ble_mat_custom_program": {
+      "message": "Set up a custom sleep program first."
+    },
+    "ble_mat_custom_state": {
+      "message": "Custom sleep cannot start in the current state."
+    },
+    "ble_mat_custom_temperature": {
+      "message": "A temperature in the custom sleep program is outside the mat's temperature range."
+    },
+    "ble_mat_custom_side_off": {
+      "message": "Turn on heating for the selected side and try again."
     }
   }
 }

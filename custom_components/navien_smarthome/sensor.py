@@ -56,6 +56,18 @@ from .models import NavienDevice
 
 PARALLEL_UPDATES = 0
 
+AIRONE_SENSOR_TRANSLATION_KEYS = {
+    "pm1Dot0": "airone_air_pm1",
+    "pm2Dot5": "airone_air_pm25",
+    "pm10": "airone_air_pm10",
+    "co2": "airone_air_co2",
+    "tvoc": "airone_air_tvoc",
+    "radon": "airone_air_radon",
+    "temperature": "airone_air_temperature",
+    "humidity": "airone_air_humidity",
+    "total": "airone_air_total",
+}
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -96,8 +108,8 @@ async def async_setup_entry(
         # entities are created before MQTT connects, so counting then produces none at all
         # (the same reason as for filters).
         if not airone.is_v2_generation:
-            for key, label, table in LEGACY_EXTRA_FIELDS.values():
-                entities.append(AironeLegacySensor(coordinator, airone, key, label, table))
+            for key, _, table in LEGACY_EXTRA_FIELDS.values():
+                entities.append(AironeLegacySensor(coordinator, airone, key, table))
         # The count comes from metadata. The remaining life comes from state, but the
         # entities are created before MQTT connects, so counting from state produces none.
         entities.extend(
@@ -114,22 +126,22 @@ async def async_setup_entry(
         entities.append(BoilerOperatingStateSensor(coordinator, boiler))
         entities.append(BoilerOperatingModeSensor(coordinator, boiler))
         entities.extend(
-            BoilerTemperatureSensor(coordinator, boiler, key, label, measured)
-            for key, label, measured in (
-                ("indoor_temperature", "실내 온도", True),
-                ("supply_temperature", "난방수 공급 온도", True),
-                ("return_temperature", "난방수 환수 온도", True),
-                ("hot_water_temperature", "온수 온도", True),
-                ("ondol_target_temperature", "온돌 설정 온도", False),
-                ("hot_water_target_temperature", "온수 설정 온도", False),
-                ("outside_temperature", "외기 온도", True),
+            BoilerTemperatureSensor(coordinator, boiler, key, translation_key, measured)
+            for key, translation_key, measured in (
+                ("indoor_temperature", "boiler_indoor_temperature", True),
+                ("supply_temperature", "boiler_supply_temperature", True),
+                ("return_temperature", "boiler_return_temperature", True),
+                ("hot_water_temperature", "boiler_hot_water_temperature", True),
+                ("ondol_target_temperature", "boiler_ondol_target_temperature", False),
+                ("hot_water_target_temperature", "boiler_hot_water_target_temperature", False),
+                ("outside_temperature", "boiler_outside_temperature", True),
             )
         )
         entities.extend(
-            BoilerFlowRateSensor(coordinator, boiler, key, label)
-            for key, label in (
-                ("hot_water_flow_rate", "온수 최저작동유량"),
-                ("heating_flow_rate", "난방 유량"),
+            BoilerFlowRateSensor(coordinator, boiler, key, translation_key)
+            for key, translation_key in (
+                ("hot_water_flow_rate", "boiler_hot_water_flow_rate"),
+                ("heating_flow_rate", "boiler_heating_flow_rate"),
             )
         )
         entities.append(BoilerHeatingCirculationFlowSensor(coordinator, boiler, entry))
@@ -213,7 +225,7 @@ def _airone_air_sensors(
 class BoilerOperatingStateSensor(BoilerEntity, SensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
     """Boiler power and heating state, confirmed from the app's display logic."""
 
-    _attr_name = "운전 상태"
+    _attr_translation_key = "boiler_operating_state"
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = [BOILER_STATE_OFF, BOILER_STATE_IDLE, BOILER_STATE_HEATING]
 
@@ -252,7 +264,7 @@ class BoilerOperatingStateSensor(BoilerEntity, SensorEntity):  # pyright: ignore
 class BoilerOperatingModeSensor(BoilerEntity, SensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
     """The selected operating mode, confirmed from the NR-67D app and manual."""
 
-    _attr_name = "운전 모드"
+    _attr_translation_key = "boiler_operating_mode"
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = list(BOILER_OPERATION_MODE_NAMES.values())
     _attr_icon = "mdi:radiator"
@@ -289,12 +301,12 @@ class BoilerTemperatureSensor(BoilerEntity, SensorEntity):  # pyright: ignore[re
         coordinator: NavienSmartCoordinator,
         device: BoilerDevice,
         key: str,
-        label: str,
+        translation_key: str,
         measured: bool,
     ) -> None:
         super().__init__(coordinator, device)
         self._key = key
-        self._attr_name = label
+        self._attr_translation_key = translation_key
         self._attr_unique_id = f"{device.device_id}_{key}"
         if measured:
             self._attr_state_class = SensorStateClass.MEASUREMENT
@@ -322,11 +334,11 @@ class BoilerFlowRateSensor(BoilerEntity, SensorEntity):  # pyright: ignore[repor
         coordinator: NavienSmartCoordinator,
         device: BoilerDevice,
         key: str,
-        label: str,
+        translation_key: str,
     ) -> None:
         super().__init__(coordinator, device)
         self._key = key
-        self._attr_name = label
+        self._attr_translation_key = translation_key
         self._attr_unique_id = f"{device.device_id}_{key}"
 
     @property
@@ -340,7 +352,7 @@ class BoilerFlowRateSensor(BoilerEntity, SensorEntity):  # pyright: ignore[repor
 class BoilerHeatingCirculationFlowSensor(BoilerHeatingPumpEntity, SensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
     """The heating flow while the pump is estimated to run, and 0 while it is not."""
 
-    _attr_name = "난방 순환 유량"
+    _attr_translation_key = "boiler_heating_circulation_flow"
     _attr_device_class = SensorDeviceClass.VOLUME_FLOW_RATE
     _attr_native_unit_of_measurement = UnitOfVolumeFlowRate.LITERS_PER_MINUTE
     _attr_state_class = SensorStateClass.MEASUREMENT
@@ -371,7 +383,7 @@ class BoilerHeatingCirculationFlowSensor(BoilerHeatingPumpEntity, SensorEntity):
 class BoilerWifiSignalSensor(BoilerEntity, SensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
     """Room-controller Wi-Fi signal. **The unit was never confirmed, so only the number is kept.**"""
 
-    _attr_name = "Wi-Fi 신호"
+    _attr_translation_key = "boiler_wifi_rssi"
     _attr_icon = "mdi:wifi"
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_entity_category = EntityCategory.DIAGNOSTIC
@@ -403,7 +415,8 @@ class BoilerFaultBitsSensor(BoilerEntity, SensorEntity):  # pyright: ignore[repo
     ) -> None:
         super().__init__(coordinator, device)
         self._index = index
-        self._attr_name = f"상태 비트 {index}"
+        self._attr_translation_key = "boiler_fault_bits"
+        self._attr_translation_placeholders = {"index": str(index)}
         self._attr_unique_id = f"{device.device_id}_fault_status_{index}"
 
     @property
@@ -424,7 +437,7 @@ class BoilerHeatingIntensitySensor(BoilerEntity, SensorEntity):  # pyright: igno
     can be added once the meaning is confirmed.
     """
 
-    _attr_name = "난방 강도"
+    _attr_translation_key = "boiler_heating_intensity"
     _attr_icon = "mdi:fire"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
@@ -448,7 +461,7 @@ class BoilerReservationSensor(BoilerEntity, SensorEntity):  # pyright: ignore[re
     set is as far as this can safely go.
     """
 
-    _attr_name = "예약"
+    _attr_translation_key = "boiler_reservation"
     _attr_icon = "mdi:calendar-clock"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
@@ -491,7 +504,7 @@ class BoilerReservationSensor(BoilerEntity, SensorEntity):  # pyright: ignore[re
 class BoilerHumiditySensor(BoilerEntity, SensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
     """Indoor humidity as reported by the room controller."""
 
-    _attr_name = "실내 습도"
+    _attr_translation_key = "boiler_indoor_humidity"
     _attr_device_class = SensorDeviceClass.HUMIDITY
     _attr_native_unit_of_measurement = PERCENTAGE
     _attr_state_class = SensorStateClass.MEASUREMENT
@@ -513,7 +526,7 @@ class BoilerModeSensor(BoilerEntity, SensorEntity):  # pyright: ignore[reportInc
     """The operating-mode code, with no guess at what it means."""
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_name = "운전 모드 코드"
+    _attr_translation_key = "boiler_operation_mode_code"
     _attr_icon = "mdi:radiator"
     _attr_entity_registry_enabled_default = False
 
@@ -551,7 +564,7 @@ class BoilerModeSensor(BoilerEntity, SensorEntity):  # pyright: ignore[reportInc
 class BoilerErrorSensor(BoilerEntity, SensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
     """The boiler's primary error code. Zero means the device reported itself healthy."""
 
-    _attr_name = "오류 코드"
+    _attr_translation_key = "error_code"
     _attr_icon = "mdi:alert-circle-outline"
 
     def __init__(self, coordinator: NavienSmartCoordinator, device: BoilerDevice) -> None:
@@ -585,7 +598,7 @@ class BoilerErrorSensor(BoilerEntity, SensorEntity):  # pyright: ignore[reportIn
 class BoilerMonthlyGasSensor(BoilerEntity, SensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
     """This month's cumulative boiler gas usage, as shown on the app's gas-usage screen."""
 
-    _attr_name = "이번 달 가스 사용량"
+    _attr_translation_key = "boiler_monthly_gas_usage"
     _attr_icon = "mdi:meter-gas"
     _attr_device_class = SensorDeviceClass.GAS
     _attr_native_unit_of_measurement = UnitOfVolume.CUBIC_METERS
@@ -635,7 +648,7 @@ class BoilerMonthlyGasSensor(BoilerEntity, SensorEntity):  # pyright: ignore[rep
 class BoilerYesterdayGasSensor(BoilerEntity, SensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
     """The previous local day's boiler gas usage, once a fresh response arrives."""
 
-    _attr_name = "어제 가스 사용량"
+    _attr_translation_key = "boiler_yesterday_gas_usage"
     _attr_icon = "mdi:meter-gas-outline"
     _attr_device_class = SensorDeviceClass.GAS
     _attr_native_unit_of_measurement = UnitOfVolume.CUBIC_METERS
@@ -690,7 +703,7 @@ class BoilerYesterdayGasSensor(BoilerEntity, SensorEntity):  # pyright: ignore[r
 class NavienSmartModeSensor(NavienSmartEntity, SensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
     """`operationMode` rendered as a human-readable name."""
 
-    _attr_name = "운전상태"
+    _attr_translation_key = "operating_state"
     _attr_icon = "mdi:bed"
 
     def __init__(self, coordinator: NavienSmartCoordinator, device: NavienDevice) -> None:
@@ -742,7 +755,7 @@ class NavienSmartErrorSensor(NavienSmartEntity, SensorEntity):  # pyright: ignor
     """`errorCode`. Zero means healthy."""
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_name = "오류 코드"
+    _attr_translation_key = "error_code"
     _attr_icon = "mdi:alert-circle-outline"
     _attr_entity_registry_enabled_default = False
 
@@ -776,7 +789,7 @@ class NavienSmartErrorSensor(NavienSmartEntity, SensorEntity):  # pyright: ignor
 class AironeStateSensor(AironeEntity, SensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
     """`running` rendered as a human-readable name: running, stopped, or away."""
 
-    _attr_name = "운전상태"
+    _attr_translation_key = "operating_state"
     _attr_icon = "mdi:air-filter"
 
     def __init__(self, coordinator: NavienSmartCoordinator, device: AironeDevice) -> None:
@@ -822,7 +835,7 @@ class AironeErrorSensor(AironeEntity, SensorEntity):  # pyright: ignore[reportIn
     """Error code. Zero means healthy."""
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_name = "오류 코드"
+    _attr_translation_key = "error_code"
     _attr_icon = "mdi:alert-circle-outline"
     _attr_entity_registry_enabled_default = False
 
@@ -849,7 +862,7 @@ class _AirSensorMixin:
     _separate_monitor: bool
     device: AironeDevice | None
     _attr_unique_id: str | None
-    _attr_name: str | None
+    _attr_translation_key: str | None
     _attr_native_unit_of_measurement: str | None
     _attr_state_class: SensorStateClass | None
 
@@ -859,11 +872,11 @@ class _AirSensorMixin:
         self._kind = kind
         self._separate_monitor = separate_monitor
         self._attr_unique_id = f"{unique_prefix}_air_{kind}"
-        label, unit, device_class = AIRONE_SENSOR_KINDS[kind]
-        self._attr_name = label
+        _, unit, device_class = AIRONE_SENSOR_KINDS[kind]
+        self._attr_translation_key = AIRONE_SENSOR_TRANSLATION_KEYS[kind]
         if separate_monitor and kind in AIRONE_CONTROLLER_KINDS:
             # The controller has its own sensor of this kind (`AironeControllerSensor`).
-            self._attr_name = f"공기질측정기 {label}"
+            self._attr_translation_key = f"airone_air_monitor_{kind}"
 
         # Whether it is numeric is decided **from the first value**. Deciding from the kind
         # alone gets it wrong: the app displays tvoc, radon and the overall index as grades,
@@ -992,10 +1005,10 @@ class AironeControllerSensor(AironeEntity, SensorEntity):  # pyright: ignore[rep
         self, coordinator: NavienSmartCoordinator, device: AironeDevice, kind: str
     ) -> None:
         super().__init__(coordinator, device)
-        label, unit, device_class = AIRONE_SENSOR_KINDS[kind]
+        _, unit, device_class = AIRONE_SENSOR_KINDS[kind]
         self._kind = kind
         self._attr_unique_id = f"{device.device_id}_controller_{kind}"
-        self._attr_name = f"제어기 {label}"
+        self._attr_translation_key = f"airone_controller_{kind}"
         self._attr_native_unit_of_measurement = unit
         if device_class is not None:
             self._attr_device_class = SensorDeviceClass(device_class)
@@ -1026,14 +1039,13 @@ class AironeLegacySensor(AironeEntity, SensorEntity):  # pyright: ignore[reportI
         coordinator: NavienSmartCoordinator,
         device: AironeDevice,
         key: str,
-        label: str,
         table: str | None,
     ) -> None:
         super().__init__(coordinator, device)
         self._key = key
         self._table = LEGACY_VALUE_TABLES.get(table or "")
         self._attr_unique_id = f"{device.device_id}_legacy_{key}"
-        self._attr_name = label
+        self._attr_translation_key = f"airone_legacy_{key}"
         # The unit of the filter usage time was never confirmed. Attaching "h" without knowing
         # whether it is hours or minutes would make a value that is wrong by 60x look
         # plausible. Only the number is kept.
@@ -1076,7 +1088,11 @@ class AironeFilterSensor(AironeEntity, SensorEntity):  # pyright: ignore[reportI
         # What the filter `type` means is unconfirmed, so the name carries a number rather
         # than a kind.
         count = len(device.filter_types)
-        self._attr_name = "필터 잔량" if count == 1 else f"필터 {index + 1} 잔량"
+        if count == 1:
+            self._attr_translation_key = "airone_filter_single"
+        else:
+            self._attr_translation_key = "airone_filter_indexed"
+            self._attr_translation_placeholders = {"index": str(index + 1)}
 
     @property
     def _raw(self) -> dict[str, Any] | None:

@@ -34,6 +34,7 @@ from .const import (
     LEVEL_STANDBY,
     MAT_VOLUME_NAMES,
     SEASON_NAMES,
+    ZONE_LEFT,
     ZONE_NAMES,
     level_label,
 )
@@ -113,7 +114,7 @@ class NavienSmartSeasonSelect(NavienSmartEntity, SelectEntity):  # pyright: igno
     ) -> None:
         super().__init__(coordinator, device)
         self._attr_unique_id = f"{device.device_id}_season"
-        self._attr_name = "계절"
+        self._attr_translation_key = "mat_season"
 
     @property
     # HA declares a cached descriptor; retain dynamic property semantics.
@@ -168,7 +169,7 @@ class NavienSmartVolumeSelect(NavienSmartEntity, SelectEntity):  # pyright: igno
     ) -> None:
         super().__init__(coordinator, device)
         self._attr_unique_id = f"{device.device_id}_volume"
-        self._attr_name = "조작음 음량"
+        self._attr_translation_key = "mat_volume"
 
     @property
     # HA declares a cached descriptor; retain dynamic property semantics.
@@ -203,8 +204,14 @@ class NavienSmartLevelSelect(NavienSmartEntity, SelectEntity):
         self._zone = zone
         self._attr_unique_id = f"{device.device_id}_{zone}_level"
 
-        label = device.zone_names.get(zone) or ZONE_NAMES.get(zone, zone)
-        self._attr_name = f"{label} 단계" if device.is_double else "난방 단계"
+        custom = device.zone_names.get(zone)
+        if not device.is_double:
+            self._attr_translation_key = "mat_level_single"
+        elif custom and custom != ZONE_NAMES.get(zone):
+            self._attr_translation_key = "mat_level_zone"
+            self._attr_translation_placeholders = {"zone": custom}
+        else:
+            self._attr_translation_key = "mat_level_left" if zone == ZONE_LEFT else "mat_level_right"
 
         control = device.heat_control
         assert control is not None  # filtered out during setup

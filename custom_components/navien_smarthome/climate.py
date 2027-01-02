@@ -40,7 +40,7 @@ from .boiler import (
     BOILER_STATE_OFF,
     BoilerDevice,
 )
-from .const import MODE_HEAT, ZONE_NAMES
+from .const import DOMAIN, MODE_HEAT, ZONE_LEFT, ZONE_NAMES
 from .coordinator import NavienSmartCoordinator
 from .entity import BoilerEntity, NavienSmartEntity, boiler_entities_as_declared
 from .models import NavienDevice
@@ -98,8 +98,13 @@ class NavienSmartThermostat(NavienSmartEntity, ClimateEntity):
         self._zone = zone
         self._attr_unique_id = f"{device.device_id}_{zone}_thermostat"
 
-        label = device.zone_names.get(zone) or ZONE_NAMES.get(zone, zone)
-        self._attr_name = label if device.is_double else "난방"
+        custom = device.zone_names.get(zone)
+        if not device.is_double:
+            self._attr_translation_key = "mat_heating"
+        elif custom and custom != ZONE_NAMES.get(zone):
+            self._attr_name = custom
+        else:
+            self._attr_translation_key = "mat_left" if zone == ZONE_LEFT else "mat_right"
 
         # The range is not frozen in `__init__`. On a four-season model, switching WARM/COOL
         # in the app **splits the range itself** (heating 28-45, cooling 20-35). Frozen, a
@@ -270,7 +275,10 @@ class NavienSmartThermostat(NavienSmartEntity, ClimateEntity):
         hvac_mode = kwargs.get(ATTR_HVAC_MODE)
         if hvac_mode is not None and hvac_mode not in self.hvac_modes:
             raise ServiceValidationError(
-                f"이 매트는 지금 '{hvac_mode}' 모드를 지원하지 않습니다"
+                f"이 매트는 지금 '{hvac_mode}' 모드를 지원하지 않습니다",
+                translation_domain=DOMAIN,
+                translation_key="mat_unsupported_hvac_mode",
+                translation_placeholders={"mode": str(hvac_mode)},
             )
         value = float(temperature)
         zones = self._target_zones
@@ -327,7 +335,7 @@ class NavienBoilerThermostat(BoilerEntity, ClimateEntity):
     whether or not the boiler is on, as the app does.
     """
 
-    _attr_name = "난방"
+    _attr_translation_key = "boiler_heating"
     _attr_icon = "mdi:radiator"
     _attr_precision = PRECISION_HALVES
     _attr_target_temperature_step = 0.5
@@ -444,7 +452,10 @@ class NavienBoilerThermostat(BoilerEntity, ClimateEntity):
         hvac_mode = kwargs.get(ATTR_HVAC_MODE)
         if hvac_mode is not None and hvac_mode not in self.hvac_modes:
             raise ServiceValidationError(
-                f"이 보일러는 '{hvac_mode}' 모드를 지원하지 않습니다"
+                f"이 보일러는 '{hvac_mode}' 모드를 지원하지 않습니다",
+                translation_domain=DOMAIN,
+                translation_key="boiler_unsupported_hvac_mode",
+                translation_placeholders={"mode": str(hvac_mode)},
             )
         await self.coordinator.async_boiler_temperature(
             device, "ondol", float(temperature)

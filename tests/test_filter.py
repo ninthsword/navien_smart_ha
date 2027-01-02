@@ -24,8 +24,10 @@ from __future__ import annotations
 
 import ast
 import sys
+from unittest.mock import Mock
 
-from harness import ROOT, Report, make_airone, source
+from harness import ROOT, Report, korean_name, make_airone, source
+from navien_smarthome.sensor import AironeFilterSensor
 
 r = Report()
 
@@ -36,8 +38,13 @@ README = (ROOT / "README.md").read_text("utf-8")
 
 r.section("the name says remaining")
 
-r.ok("필터 잔량" in SENSOR, "one filter is named 필터 잔량")
-r.ok('f"필터 {index + 1} 잔량"' in SENSOR, "several are named 필터 N 잔량")
+single = AironeFilterSensor(Mock(), make_airone(filters=[87]), 0)
+indexed = AironeFilterSensor(Mock(), make_airone(filters=[87, 42]), 1)
+r.ok(single._attr_translation_key == "airone_filter_single", "one filter uses the single key")
+r.ok(korean_name("sensor", single._attr_translation_key) == "필터 잔량", "one filter is named 필터 잔량")
+r.ok(indexed._attr_translation_key == "airone_filter_indexed", "several filters use the indexed key")
+r.ok(indexed._attr_translation_placeholders == {"index": "2"}, "the filter index starts at one")
+r.ok(korean_name("sensor", indexed._attr_translation_key) == "필터 {index} 잔량", "several are named 필터 N 잔량")
 r.ok("사용률" not in SENSOR, "no usage-rate wording left in sensor.py")
 r.ok("사용률" not in AIRONE, "none left in airone.py either")
 r.ok("필터 잔량" in README, "the README entity table agrees")

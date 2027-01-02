@@ -2,190 +2,558 @@
   "config": {
     "step": {
       "user": {
-        "title": "나비엔 스마트",
-        "description": "연결 방식을 고릅니다.",
+        "title": "Navien Smart",
+        "description": "Choose how to connect.",
         "menu_options": {
-          "cloud": "나비엔 스마트 계정으로 로그인",
-          "bluetooth_mat": "블루투스 온수매트"
+          "cloud": "Sign in with a Navien Smart account",
+          "bluetooth_mat": "Bluetooth hot-water mat"
         }
       },
       "cloud": {
-        "title": "나비엔 스마트",
-        "description": "나비엔 스마트 앱 계정으로 로그인합니다.",
+        "title": "Navien Smart",
+        "description": "Sign in with your Navien Smart app account.",
         "data": {
-          "username": "아이디",
-          "password": "비밀번호"
+          "username": "ID",
+          "password": "Password"
         }
       },
       "bluetooth_mat": {
-        "title": "블루투스 온수매트",
-        "description": "연결할 매트를 고릅니다.",
+        "title": "Bluetooth hot-water mat",
+        "description": "Choose the mat to connect.",
         "data": {
-          "address": "매트"
+          "address": "Mat"
         }
       },
       "bluetooth_mat_pair": {
-        "title": "매트 등록",
-        "description": "휴대폰의 나비엔 스마트 앱을 완전히 종료하고 매트를 페어링 모드로 만든 뒤 확인을 눌러 주세요. 처음 한 번만 등록하면 됩니다."
+        "title": "Register the mat",
+        "description": "Fully close the Navien Smart phone app, put the mat in pairing mode, then submit. This is only needed the first time."
       },
       "home": {
-        "title": "공간 선택",
-        "description": "연동할 공간을 고릅니다.",
+        "title": "Select space",
+        "description": "Choose the space to integrate.",
         "data": {
-          "home_seq": "공간"
+          "home_seq": "Space"
         }
       },
       "reauth_confirm": {
-        "title": "다시 로그인",
-        "description": "{username} 계정의 비밀번호를 다시 입력해 주세요.",
+        "title": "Sign in again",
+        "description": "Re-enter the password for {username}.",
         "data": {
-          "password": "비밀번호"
+          "password": "Password"
         }
       },
       "reconfigure": {
-        "title": "나비엔 스마트 재구성",
-        "description": "기존 계정으로 로그인해 로그인 정보를 변경하거나 다른 공간을 선택하세요.",
+        "title": "Reconfigure Navien Smart",
+        "description": "Sign in with the same account to update your login details or choose another home.",
         "data": {
-          "username": "아이디",
-          "password": "비밀번호"
+          "username": "ID",
+          "password": "Password"
         }
       },
       "reconfigure_home": {
-        "title": "공간 선택",
-        "description": "이 항목에 연결할 공간을 선택하세요.",
+        "title": "Choose a home",
+        "description": "Choose the home to use for this entry.",
         "data": {
-          "home_seq": "공간"
+          "home_seq": "Space"
         }
       }
     },
     "error": {
-      "invalid_auth": "아이디 또는 비밀번호가 올바르지 않습니다.",
-      "cannot_connect": "나비엔 서버에 연결하지 못했습니다.",
-      "mat_refused": "매트가 등록을 거부했습니다. 페어링 모드를 다시 시작한 뒤 시도해 주세요.",
-      "mat_no_status": "매트가 상태를 보내지 않았습니다. 다시 시도해 주세요.",
-      "mat_connect_failed": "매트에 연결하지 못했습니다. 앱을 닫았는지 확인하고 다시 시도해 주세요.",
-      "invalid_home": "목록에서 공간을 선택해 주세요."
+      "invalid_auth": "Invalid ID or password.",
+      "cannot_connect": "Could not reach the Navien server.",
+      "mat_refused": "The mat refused registration. Restart pairing mode and try again.",
+      "mat_no_status": "The mat sent no status. Try again.",
+      "mat_connect_failed": "Could not connect to the mat. Make sure the app is closed and try again.",
+      "invalid_home": "Choose a home from the list."
     },
     "abort": {
-      "already_configured": "이미 등록된 계정 또는 매트입니다.",
-      "reauth_successful": "다시 로그인했습니다.",
-      "no_devices": "연결할 수 있는 블루투스 매트를 찾지 못했습니다. 앱을 닫고 매트가 켜져 있는지 확인해 주세요.",
-      "bluetooth_unavailable": "Home Assistant의 블루투스 기능을 사용할 수 없습니다.",
-      "single_mat": "1인용(일체형) 매트는 아직 추가할 수 없습니다. 좌우 분리형만 지원합니다.",
-      "bluetooth_reauth_unsupported": "다시 로그인할 수 없는 블루투스 매트입니다. 연결에 문제가 있으면 매트를 삭제한 뒤 다시 등록해 주세요.",
-      "reconfigure_successful": "구성을 변경했습니다.",
-      "unique_id_mismatch": "처음 등록한 계정으로 로그인해 주세요.",
-      "bluetooth_reconfigure_unsupported": "블루투스 온수매트는 재구성을 지원하지 않습니다.",
-      "already_in_progress": "이미 구성을 진행 중입니다."
+      "already_configured": "This account or mat is already configured.",
+      "reauth_successful": "Signed in again.",
+      "no_devices": "No Bluetooth mat was found. Close the app and make sure the mat is on.",
+      "bluetooth_unavailable": "Home Assistant's Bluetooth integration is unavailable.",
+      "single_mat": "Single mats cannot be added yet; only left-right split mats are supported.",
+      "bluetooth_reauth_unsupported": "A Bluetooth mat has no account to log in to. If it cannot connect, remove the mat and register it again.",
+      "reconfigure_successful": "Configuration updated.",
+      "unique_id_mismatch": "Sign in with the account originally used for this entry.",
+      "bluetooth_reconfigure_unsupported": "Bluetooth mats do not support reconfiguration.",
+      "already_in_progress": "Configuration is already in progress."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "난방 펌프와 공기질측정기",
-        "description": "난방 펌프 가동을 추정할 온도조절기와 별도 공기질측정기를 사용하는 환기청정기를 선택하세요.",
+        "title": "Heating pump and air monitors",
+        "description": "Choose thermostats to estimate heating pump activity and ventilators that use a separate air monitor.",
         "data": {
-          "heating_entities": "난방 가동 엔티티",
-          "separate_air_monitors": "별도 공기질측정기 사용"
+          "heating_entities": "Heating entities",
+          "separate_air_monitors": "Uses a separate air monitor"
         },
         "data_description": {
-          "heating_entities": "이 온도조절기 중 하나라도 난방 중이면 난방 펌프가 도는 것으로 봅니다. 비워 두면 추정 센서는 알 수 없음이 됩니다.",
-          "separate_air_monitors": "공기질측정기(에어모니터)가 제어기와 떨어진 별도 기기인 환기청정기만 고르세요. 고른 기기는 측정기가 연결된 동안에만 공기질 값을 보여 주고, 제어기의 온도와 습도는 따로 보여 줍니다. 센서가 들어 있는 일체형 제어기는 고르지 마세요."
+          "heating_entities": "The pump counts as running when any of these thermostats is heating. Leave empty and the estimated sensors are unknown.",
+          "separate_air_monitors": "Select only a ventilation unit whose air-quality monitor is a separate device from the room controller. A selected unit shows air-quality values only while the monitor is connected, and shows the controller's temperature and humidity separately. Do not select an all-in-one controller with built-in sensors."
         }
       },
       "mat_model": {
-        "title": "숙면매트 제품명",
-        "description": "매트가 제품명을 알려 주지 않으므로 직접 선택해 주세요. 선택한 제품명은 기기정보에 표시됩니다.",
+        "title": "Sleep mat product name",
+        "description": "The mat does not report its product name. Choose it here to display it in the device information.",
         "data": {
-          "mat_model": "제품명"
+          "mat_model": "Product name"
         }
       },
       "mat_menu": {
-        "title": "숙면매트 구성",
-        "description": "제품명을 선택하거나 맞춤 수면 프로그램을 편집합니다.",
+        "title": "Mat settings",
+        "description": "Choose a product name or edit a custom sleep program.",
         "menu_options": {
-          "mat_model": "제품명",
-          "custom_program": "맞춤 수면 프로그램"
+          "mat_model": "Product name",
+          "custom_program": "Custom sleep programs"
         }
       },
       "custom_program": {
-        "title": "맞춤 수면 프로그램 선택",
-        "description": "Home Assistant에 저장할 프로그램을 고릅니다. 초기화를 켜고 확인하면 선택한 프로그램만 삭제됩니다.",
+        "title": "Choose a custom sleep program",
+        "description": "Choose one of the three programs stored in Home Assistant. Reset removes only the chosen program.",
         "data": {
-          "program": "프로그램",
-          "reset": "초기화"
+          "program": "Program",
+          "reset": "Reset"
         }
       },
       "custom_left": {
-        "title": "맞춤 수면 왼쪽 설정",
-        "description": "{sections}\n\n합계 {total}시간, 남은 시간 {remaining}시간\n\n{warning}",
+        "title": "Custom sleep left settings",
+        "description": "{sections}\n\nTotal: {total} hours. Remaining: {remaining} hours.\n\n{warning}",
         "menu_options": {
-          "custom_left_add": "구간 추가",
-          "custom_left_remove": "마지막 구간 삭제",
-          "custom_left_clear": "왼쪽 사용 안 함",
-          "custom_right": "다음: 오른쪽 설정"
+          "custom_left_add": "Add section",
+          "custom_left_remove": "Delete last section",
+          "custom_left_clear": "Do not use left side",
+          "custom_right": "Next: right settings"
         }
       },
       "custom_right": {
-        "title": "맞춤 수면 오른쪽 설정",
-        "description": "{sections}\n\n합계 {total}시간, 남은 시간 {remaining}시간\n\n{warning}",
+        "title": "Custom sleep right settings",
+        "description": "{sections}\n\nTotal: {total} hours. Remaining: {remaining} hours.\n\n{warning}",
         "menu_options": {
-          "custom_right_add": "구간 추가",
-          "custom_right_remove": "마지막 구간 삭제",
-          "custom_right_clear": "오른쪽 사용 안 함",
-          "custom_copy_left": "왼쪽과 같게",
-          "custom_left": "이전: 왼쪽 설정",
-          "custom_save": "저장"
+          "custom_right_add": "Add section",
+          "custom_right_remove": "Delete last section",
+          "custom_right_clear": "Do not use right side",
+          "custom_copy_left": "Same as left",
+          "custom_left": "Back: left settings",
+          "custom_save": "Save"
         }
       },
       "custom_left_add": {
-        "title": "맞춤 수면 왼쪽 {section}구간 입력",
-        "description": "한쪽당 최대 12시간 동안 5개 구간별 온도를 설정할 수 있습니다. 남은 시간은 {remaining}시간입니다.",
+        "title": "Custom sleep left: section {section}",
+        "description": "Each side can have up to 5 sections over 12 hours. Remaining: {remaining} hours.",
         "data": {
-          "hours": "시간",
-          "temperature": "온도"
+          "hours": "Time",
+          "temperature": "Temperature"
         }
       },
       "custom_right_add": {
-        "title": "맞춤 수면 오른쪽 {section}구간 입력",
-        "description": "한쪽당 최대 12시간 동안 5개 구간별 온도를 설정할 수 있습니다. 남은 시간은 {remaining}시간입니다.",
+        "title": "Custom sleep right: section {section}",
+        "description": "Each side can have up to 5 sections over 12 hours. Remaining: {remaining} hours.",
         "data": {
-          "hours": "시간",
-          "temperature": "온도"
+          "hours": "Time",
+          "temperature": "Temperature"
         }
       }
     },
     "abort": {
-      "custom_sleep_running": "활성화 중인 맞춤모드를 중지하셔야 설정이 가능합니다."
+      "custom_sleep_running": "Stop the active custom sleep program before editing it."
     }
   },
   "entity": {
-    "fan": {
-      "airone_fan_control": {
-        "name": "팬"
+    "binary_sensor": {
+      "mat_high_temp_warning": {
+        "name": "High temperature warning"
+      },
+      "error": {
+        "name": "Error"
+      },
+      "airone_air_data_missing": {
+        "name": "Air quality data missing"
+      },
+      "boiler_hot_water_running": {
+        "name": "Hot water in use"
+      },
+      "boiler_hot_water_sustained": {
+        "name": "Sustained hot water use"
+      },
+      "boiler_heating_pump_running": {
+        "name": "Heating pump running"
+      },
+      "mat_heater_running": {
+        "name": "Heater running (estimated)"
+      },
+      "mat_ion_care_running": {
+        "name": "Ion care running"
       }
     },
-    "switch": {
-      "power": {
-        "name": "전원"
+    "button": {
+      "mat_ion_care_run": {
+        "name": "Run ion care"
+      },
+      "mat_match_left_temperature": {
+        "name": "Match left temperature"
+      },
+      "mat_match_right_temperature": {
+        "name": "Match right temperature"
+      }
+    },
+    "climate": {
+      "mat_heating": {
+        "name": "Heating"
+      },
+      "mat_left": {
+        "name": "Left"
+      },
+      "mat_right": {
+        "name": "Right"
+      },
+      "ble_mat_left": {
+        "name": "Left"
+      },
+      "ble_mat_right": {
+        "name": "Right"
+      },
+      "boiler_heating": {
+        "name": "Heating"
+      }
+    },
+    "fan": {
+      "airone_fan_control": {
+        "name": "Fan control"
+      }
+    },
+    "number": {
+      "airone_target_humidity": {
+        "name": "Target humidity"
+      },
+      "mat_on_reservation_temperature": {
+        "name": "On reservation temperature"
       }
     },
     "select": {
+      "mat_season": {
+        "name": "Season"
+      },
+      "mat_volume": {
+        "name": "Button sound volume"
+      },
+      "ble_mat_volume": {
+        "name": "Button sound"
+      },
+      "mat_level_single": {
+        "name": "Heating level"
+      },
+      "mat_level_left": {
+        "name": "Left level"
+      },
+      "mat_level_right": {
+        "name": "Right level"
+      },
+      "mat_level_zone": {
+        "name": "{zone} level"
+      },
       "airone_mode": {
-        "name": "운전모드"
+        "name": "Mode"
       },
       "airone_fan": {
-        "name": "풍량"
+        "name": "Fan"
+      },
+      "mat_custom_program": {
+        "name": "Custom sleep program"
+      },
+      "mat_on_reservation": {
+        "name": "On reservation"
+      },
+      "mat_off_reservation": {
+        "name": "Off reservation"
+      },
+      "mat_left_sleep_hours": {
+        "name": "Left sleep duration"
+      },
+      "mat_right_sleep_hours": {
+        "name": "Right sleep duration"
+      },
+      "mat_ion_care_period": {
+        "name": "Ion care interval"
+      }
+    },
+    "sensor": {
+      "boiler_operating_state": {
+        "name": "Operating state"
+      },
+      "boiler_operating_mode": {
+        "name": "Operating mode"
+      },
+      "boiler_indoor_temperature": {
+        "name": "Indoor temperature"
+      },
+      "boiler_supply_temperature": {
+        "name": "Heating supply temperature"
+      },
+      "boiler_return_temperature": {
+        "name": "Heating return temperature"
+      },
+      "boiler_hot_water_temperature": {
+        "name": "Hot water temperature"
+      },
+      "boiler_ondol_target_temperature": {
+        "name": "Floor heating target temperature"
+      },
+      "boiler_hot_water_target_temperature": {
+        "name": "Hot water target temperature"
+      },
+      "boiler_outside_temperature": {
+        "name": "Outdoor temperature"
+      },
+      "boiler_hot_water_flow_rate": {
+        "name": "Hot water minimum operating flow"
+      },
+      "boiler_heating_flow_rate": {
+        "name": "Heating flow"
+      },
+      "boiler_heating_circulation_flow": {
+        "name": "Heating circulation flow"
+      },
+      "boiler_wifi_rssi": {
+        "name": "Wi-Fi signal"
+      },
+      "boiler_fault_bits": {
+        "name": "Status bits {index}"
+      },
+      "boiler_heating_intensity": {
+        "name": "Heating intensity"
+      },
+      "boiler_reservation": {
+        "name": "Schedule"
+      },
+      "boiler_indoor_humidity": {
+        "name": "Indoor humidity"
+      },
+      "boiler_operation_mode_code": {
+        "name": "Operating mode code"
+      },
+      "error_code": {
+        "name": "Error code"
+      },
+      "boiler_monthly_gas_usage": {
+        "name": "Monthly gas usage"
+      },
+      "boiler_yesterday_gas_usage": {
+        "name": "Yesterday gas usage"
+      },
+      "operating_state": {
+        "name": "Operating state"
+      },
+      "airone_air_pm1": {
+        "name": "PM1.0"
+      },
+      "airone_air_pm25": {
+        "name": "PM2.5"
+      },
+      "airone_air_pm10": {
+        "name": "PM10"
+      },
+      "airone_air_co2": {
+        "name": "Carbon dioxide"
+      },
+      "airone_air_tvoc": {
+        "name": "VOCs"
+      },
+      "airone_air_radon": {
+        "name": "Radon"
+      },
+      "airone_air_temperature": {
+        "name": "Temperature"
+      },
+      "airone_air_humidity": {
+        "name": "Humidity"
+      },
+      "airone_air_total": {
+        "name": "Overall air quality"
+      },
+      "airone_air_monitor_temperature": {
+        "name": "Air monitor temperature"
+      },
+      "airone_air_monitor_humidity": {
+        "name": "Air monitor humidity"
+      },
+      "airone_controller_temperature": {
+        "name": "Controller temperature"
+      },
+      "airone_controller_humidity": {
+        "name": "Controller humidity"
+      },
+      "airone_legacy_radon_stage": {
+        "name": "Radon stage"
+      },
+      "airone_legacy_filter_used_time": {
+        "name": "Filter usage time"
+      },
+      "airone_legacy_filter_clean_alarm": {
+        "name": "Filter clean alert"
+      },
+      "airone_legacy_hepa_filter_clean_alarm": {
+        "name": "HEPA filter clean alert"
+      },
+      "airone_legacy_deep_sleep_mode": {
+        "name": "Sleep operation"
+      },
+      "airone_legacy_bypass_operation": {
+        "name": "Bypass operation"
+      },
+      "airone_legacy_connected_sensing_box": {
+        "name": "Sensing box connected"
+      },
+      "airone_legacy_set_operation_mode": {
+        "name": "Selected operating mode"
+      },
+      "airone_legacy_odu_operation_mode": {
+        "name": "Outdoor unit operating mode"
+      },
+      "airone_legacy_set_air_volume": {
+        "name": "Selected fan speed"
+      },
+      "airone_legacy_actual_air_volume": {
+        "name": "Actual fan speed"
+      },
+      "airone_legacy_error_state": {
+        "name": "Error state"
+      },
+      "airone_filter_single": {
+        "name": "Filter remaining"
+      },
+      "airone_filter_indexed": {
+        "name": "Filter {index} remaining"
+      },
+      "mat_mode": {
+        "name": "Operating mode"
+      },
+      "mat_on_reservation_time": {
+        "name": "On reservation time"
+      },
+      "mat_off_reservation_time": {
+        "name": "Off reservation time"
+      },
+      "mat_link": {
+        "name": "Bluetooth status"
+      },
+      "mat_water_level": {
+        "name": "Water level"
+      },
+      "mat_error_detail": {
+        "name": "Error detail"
+      },
+      "mat_fast_heat_minutes": {
+        "name": "Fast heat remaining time"
+      },
+      "mat_heater_temperature": {
+        "name": "Heater temperature (unconfirmed)"
+      }
+    },
+    "switch": {
+      "boiler_power": {
+        "name": "Power"
+      },
+      "boiler_fast_dhw": {
+        "name": "Fast hot water"
+      },
+      "boiler_smart_fast_dhw": {
+        "name": "Smart fast hot water"
+      },
+      "boiler_dhw_boost": {
+        "name": "Turbo hot water"
+      },
+      "child_lock": {
+        "name": "Control lock"
+      },
+      "mat_bluetooth_enabled": {
+        "name": "Use Bluetooth"
+      },
+      "mat_power": {
+        "name": "Power"
+      },
+      "mat_fast_heat": {
+        "name": "Fast heat"
+      },
+      "mat_sleep": {
+        "name": "Sleep mode"
+      },
+      "mat_custom_sleep": {
+        "name": "Custom sleep"
+      }
+    },
+    "water_heater": {
+      "boiler_hot_water": {
+        "name": "Hot water"
       }
     }
   },
   "selector": {
     "custom_program": {
       "options": {
-        "1": "프로그램 1",
-        "2": "프로그램 2",
-        "3": "프로그램 3"
+        "1": "Program 1",
+        "2": "Program 2",
+        "3": "Program 3"
       }
+    }
+  },
+  "exceptions": {
+    "mat_unsupported_hvac_mode": {
+      "message": "This mat does not currently support '{mode}' mode."
+    },
+    "boiler_unsupported_hvac_mode": {
+      "message": "This boiler does not support '{mode}' mode."
+    },
+    "boiler_mqtt_not_ready": {
+      "message": "Cannot send the command because the boiler MQTT connection is not ready."
+    },
+    "ble_mat_no_link": {
+      "message": "The Bluetooth mat is not connected."
+    },
+    "ble_mat_other_mode": {
+      "message": "The mat cannot be controlled while another mode, such as sleep mode, is active."
+    },
+    "ble_mat_unconfirmed": {
+      "message": "The mat did not confirm the command."
+    },
+    "ble_mat_off_temperature": {
+      "message": "Turn on the mat before changing the temperature."
+    },
+    "ble_mat_unsupported_mode": {
+      "message": "This mat does not support '{mode}' mode."
+    },
+    "ble_mat_not_heating": {
+      "message": "This action is only available while the mat is heating."
+    },
+    "ble_mat_lock_state": {
+      "message": "The control lock cannot be changed in the current state."
+    },
+    "ble_mat_side_off": {
+      "message": "Turn on this side first."
+    },
+    "ble_mat_reservation_state": {
+      "message": "This reservation cannot be set in the current state."
+    },
+    "ble_mat_reservation_temperature": {
+      "message": "The scheduled start temperature is outside the mat's temperature range."
+    },
+    "ble_mat_sleep_state": {
+      "message": "Sleep mode cannot start in the current state."
+    },
+    "ble_mat_sleep_temperature": {
+      "message": "Set a suitable sleep temperature before starting sleep mode."
+    },
+    "ble_mat_custom_program": {
+      "message": "Set up a custom sleep program first."
+    },
+    "ble_mat_custom_state": {
+      "message": "Custom sleep cannot start in the current state."
+    },
+    "ble_mat_custom_temperature": {
+      "message": "A temperature in the custom sleep program is outside the mat's temperature range."
+    },
+    "ble_mat_custom_side_off": {
+      "message": "Turn on heating for the selected side and try again."
     }
   }
 }

@@ -99,12 +99,26 @@ stub(
     UnitOfTime=enum(MINUTES="min", SECONDS="s"),
     UnitOfVolume=enum(CUBIC_METERS="m³"),
 )
+
+
+class HomeAssistantError(Exception):
+    def __init__(self, *args, translation_domain=None, translation_key=None, translation_placeholders=None):
+        super().__init__(*args)
+        self.translation_domain = translation_domain
+        self.translation_key = translation_key
+        self.translation_placeholders = translation_placeholders
+
+
+class ServiceValidationError(HomeAssistantError):
+    pass
+
+
 stub(
     "homeassistant.exceptions",
     ConfigEntryAuthFailed=type("A", (Exception,), {}),
-    HomeAssistantError=type("B", (Exception,), {}),
+    HomeAssistantError=HomeAssistantError,
     ConfigEntryNotReady=type("C", (Exception,), {}),
-    ServiceValidationError=type("S", (Exception,), {}),
+    ServiceValidationError=ServiceValidationError,
 )
 stub(
     "homeassistant.helpers.update_coordinator",

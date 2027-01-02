@@ -49,7 +49,7 @@ async def async_setup_entry(
 class AironeHumidityNumber(AironeEntity, NumberEntity):
     """Dehumidify target humidity, in percent."""
 
-    _attr_name = "희망습도"
+    _attr_translation_key = "airone_target_humidity"
     _attr_icon = "mdi:water-percent"
     _attr_device_class = NumberDeviceClass.HUMIDITY
     _attr_native_unit_of_measurement = PERCENTAGE

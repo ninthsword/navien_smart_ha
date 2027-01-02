@@ -34,6 +34,11 @@ POWER_ON_COMMAND = 33554434
 POWER_OFF_COMMAND = 33554433
 
 
+@pytest.fixture(autouse=True)
+def korean_names(hass: HomeAssistant) -> None:
+    hass.config.language = "ko"
+
+
 @pytest.fixture
 async def wired(hass: HomeAssistant, loaded_entry) -> AsyncIterator[NavienSmartCoordinator]:
     """The loaded coordinator with only the boiler request boundary mocked."""

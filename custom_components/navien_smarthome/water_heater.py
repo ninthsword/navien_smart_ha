@@ -48,7 +48,7 @@ async def async_setup_entry(
 class NavienBoilerWaterHeater(BoilerEntity, WaterHeaterEntity):
     """The NR-67D hot-water setpoint, stored whether or not the boiler is on."""
 
-    _attr_name = "온수"
+    _attr_translation_key = "boiler_hot_water"
     _attr_icon = "mdi:water-thermometer"
     _attr_precision = PRECISION_HALVES
     _attr_target_temperature_step = 0.5

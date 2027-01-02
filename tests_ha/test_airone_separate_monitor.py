@@ -132,6 +132,7 @@ def switch_on(hass: HomeAssistant, entry: MockConfigEntry, *device_ids: str) -> 
 
 
 async def start(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    hass.config.language = "ko"
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 

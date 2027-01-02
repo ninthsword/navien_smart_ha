@@ -1152,7 +1152,9 @@ class NavienSmartCoordinator(DataUpdateCoordinator[dict[str, NavienDevice]]):
         client_id = self._mqtt.client_id if self._mqtt is not None else ""
         if not client_id:
             raise HomeAssistantError(
-                "보일러 MQTT 연결이 준비되지 않아 명령을 보낼 수 없습니다."
+                "보일러 MQTT 연결이 준비되지 않아 명령을 보낼 수 없습니다.",
+                translation_domain=DOMAIN,
+                translation_key="boiler_mqtt_not_ready",
             )
         return client_id
 

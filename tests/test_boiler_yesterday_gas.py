@@ -7,7 +7,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from typing import Any
 from unittest.mock import create_autospec, patch
 
-from harness import Report
+from harness import Report, korean_name
 from navien_smarthome.boiler import BOILER_GAS_METER_UPDATE, BoilerDevice
 from navien_smarthome.coordinator import NavienSmartCoordinator
 from navien_smarthome.sensor import BoilerYesterdayGasSensor
@@ -206,7 +206,8 @@ check(
 
 r.section("the snapshot has no long-term statistics of its own")
 
-r.ok(sensor._attr_name == "어제 가스 사용량", "the name describes the previous day")
+r.ok(sensor._attr_translation_key == "boiler_yesterday_gas_usage", "the sensor has the expected translation key")
+r.ok(korean_name("sensor", sensor._attr_translation_key) == "어제 가스 사용량", "the name describes the previous day")
 r.ok(
     sensor._attr_unique_id == f"{device.device_id}_yesterday_gas_usage",
     "the replacement has its own unique id",
